@@ -20,6 +20,38 @@ that mode. A CPU regression exercises that buffer handoff before CUDA acceptance
 The production engine does not wrap capture in inference mode; this is a harness
 correction, not a change to the IRIS network or engine lifecycle.
 
+The test fixture re-ingests its real requests after capture allocates sampler
+buffers, matching production's warmup-before-ingestion order. Otherwise those
+requests have no master sampler row and captured planning reads default scalars
+(temperature 1, seed 0). CPU regressions check this mechanism and the corrected
+configured temperatures/seeds for all three samplers in both slots. Whether it
+explains a particular GPU token mismatch still requires the GPU rerun.
+
+`test_iris_capture_diagnostics.py` separately compares four execution paths:
+
+| Path | Neural execution | Padding and resource planning |
+| --- | --- | --- |
+| `eager_single` | One request at a time | Ordinary eager |
+| `eager_batch` | Three requests together | Ordinary eager |
+| `eager_padded` | Eager forward on four rows | Same leases and plans as capture, including one padding row |
+| `captured` | Actual graph replay on four rows | Same leases and plans as the padded eager control |
+
+Each path starts with fresh request state and the same seeds. The single-eager
+trace supplies the input carry to every path on every call; a different sampled
+ID therefore cannot change later inputs and obscure the first discrepancy.
+Both greedy and seeded stochastic cases cover 20 frames, reordering and two
+slots. The original free-running strict acceptance tests remain separate.
+
+The baseline notebook runs this matrix even when strict acceptance fails. Its
+ZIP includes `capture-diagnostics/**/diagnostics.json` with the first exact
+difference, the first tolerance failure, maximum errors, frame/call/row/slot,
+sampler seeds/offsets and KV page metadata. First-failure NPZ files retain
+actual/expected token inputs, positions, logits, hidden states and emitted IDs. Floating
+diagnostics use the reference test's `rtol=atol=2e-5`, IDs stay exact and decoded
+uint8 frames allow one unit; these tolerances do not relax strict acceptance.
+Inspection synchronizes tensors to the host, so diagnostic timings are not
+performance measurements.
+
 Only training dependencies are isolated: `dataset.Batch` is a type annotation,
 the original initialization/loss helpers are extracted from `utils.py`, and an
 LPIPS sentinel raises if used. The original tokenizer, Transformer, heads and KV

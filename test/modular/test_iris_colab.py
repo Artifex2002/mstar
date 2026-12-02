@@ -84,3 +84,26 @@ def test_colab_installs_sampler_dependency_and_preflights_before_rust_build():
             rust = next(call for call in calls if any(isinstance(arg, ast.Constant) and arg.value == "develop"
                                                       for arg in call.args[0].elts))
             assert dependency_call.lineno < smoke.lineno < rust.lineno
+
+
+def test_diagnostics_run_after_acceptance_failure_and_cannot_replace_acceptance():
+    notebook = json.loads((ROOT / "notebooks/iris_baseline_colab.ipynb").read_text())
+    code = "\n".join("".join(cell["source"]) for cell in notebook["cells"] if cell["cell_type"] == "code")
+    tree = ast.parse(code)
+    assignments = {node.targets[0].id: node for node in tree.body if isinstance(node, ast.Assign)
+                   and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name)}
+    # A top-level call, so a failed capture result cannot gate its evidence away.
+    diagnostic = assignments["DIAG_EXIT"]
+    assert isinstance(diagnostic.value, ast.Call) and diagnostic.value.func.id == "run"
+    assert "test_controlled_capture_matrix" in ast.unparse(diagnostic.value)
+    ready = assignments["GPU_READY"]
+    assert assignments["CAP_EXIT"].lineno < diagnostic.lineno < ready.lineno
+    module = ast.Module(body=[ready], type_ignores=[])
+    checks = ("gpu_preflight", "cpu_prerequisites", "gpu_reference", "cuda_capture", "capture_diagnostics")
+    namespace = {"STATE": dict.fromkeys(checks, True)}
+    exec(compile(module, "notebook-ready-gate", "exec"), namespace)
+    assert namespace["GPU_READY"]
+    for missing in ("cuda_capture", "capture_diagnostics"):
+        namespace["STATE"] = dict.fromkeys(checks, True) | {missing: False}
+        exec(compile(module, "notebook-ready-gate", "exec"), namespace)
+        assert not namespace["GPU_READY"]
