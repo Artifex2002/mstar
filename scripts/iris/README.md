@@ -13,6 +13,13 @@ loads inference state strictly and produces two deterministic CPU input rows ove
 or its schedule. GPU parity teacher-forces these inputs and compares logits; the
 capture tests separately check greedy and seeded stochastic sampling.
 
+Capture and forward helpers use `torch.no_grad()`, keeping attention plan buffers
+as normal mutable tensors. Wrapping capture in `torch.inference_mode()` creates
+inference tensors that cannot be updated by the next step's planning outside
+that mode. A CPU regression exercises that buffer handoff before CUDA acceptance.
+The production engine does not wrap capture in inference mode; this is a harness
+correction, not a change to the IRIS network or engine lifecycle.
+
 Only training dependencies are isolated: `dataset.Batch` is a type annotation,
 the original initialization/loss helpers are extracted from `utils.py`, and an
 LPIPS sentinel raises if used. The original tokenizer, Transformer, heads and KV
