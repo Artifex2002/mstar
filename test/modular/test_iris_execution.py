@@ -96,8 +96,15 @@ def execution(monkeypatch, request):
         # Only sampling kernels are substituted: resources and state handles remain real.
         if device.type == "cpu":
             monkeypatch.setattr(resources[key], "sample", lambda rids, logits: logits.argmax(-1))
+    request_configs = {"world_kv": kv_config, **configs}
+
+    def reset_requests():
+        for rid in range(1, 5):
+            runner.remove_request(rid)
+            runner.ingest_request(rid, deepcopy(request_configs))
+
     for rid in range(1, 5):
-        runner.ingest_request(rid, deepcopy({"world_kv": kv_config, **configs}))
+        runner.ingest_request(rid, deepcopy(request_configs))
 
     def bind(module, node):
         module.bind_node_state(node_handles(model, node, resources))
@@ -124,7 +131,7 @@ def execution(monkeypatch, request):
             step.end_calls()
 
     def execute_batch(module, signals, metadata, handles=None, graphs=None, slot=0, input_metadata=None,
-                      piecewise_runners=None):
+                      piecewise_runners=None, replay=True, observe_plan=None):
         from mstar.engine.engine import Engine
 
         handles = handles or list(range(1, len(signals) + 1))
@@ -146,15 +153,17 @@ def execution(monkeypatch, request):
         step.ctx.set_padded_rids(handles)
         assert runner.admit(step).outcome.ok
         runner.plan(step)
+        if observe_plan is not None:
+            observe_plan(step)
         engine_inputs = ModelInputsFromEngine(handles, {}, captured=lease is not None, step=step,
                                               piecewise_runners=piecewise_runners or {})
         step.begin_calls()
         try:
             args = module.preprocess(walk, engine_inputs, rows)
             with torch.no_grad(), fp32_precision_scope(node_fp32_precision("test", module)):
-                output = (graphs.run_forward(lease, args) if graphs is not None else
+                output = (graphs.run_forward(lease, args) if graphs is not None and replay else
                           module.forward_batched(walk, engine_inputs, **args))
-            if graphs is None:
+            if graphs is None or not replay:
                 step.check_calls()
             runner.commit(step)
             step.commit_calls()
@@ -171,7 +180,7 @@ def execution(monkeypatch, request):
 
     yield SimpleNamespace(model=model, resources=resources, bind=bind, execute=execute,
                           execute_batch=execute_batch, device=device, runner=runner, specs=specs,
-                          request_configs={"world_kv": kv_config, **configs})
+                          request_configs=request_configs, reset_requests=reset_requests)
     for rid in range(1, 5):
         runner.remove_request(rid)
     for resource in resources.values():
@@ -219,6 +228,42 @@ def test_capture_helper_keeps_attention_buffers_mutable_during_replay(execution,
     attention.plan(AttentionStep(), context())
     assert attention._current["epoch_0"].indices.data_ptr() == address
     assert not captured_plan.indices.is_inference()
+
+
+@pytest.mark.parametrize("execution", [{"device": "cpu", "greedy": True}, {"device": "cpu"}], indirect=True)
+@pytest.mark.parametrize("sampler_key", ["observation_sampler", "reward_sampler", "ending_sampler"])
+def test_capture_helper_registers_real_sampler_rows_after_warmup(execution, monkeypatch, sampler_key):
+    import test_iris_cuda_graphs as capture_tests
+
+    sampler = execution.resources[sampler_key]
+    before_ingest = []
+
+    class BufferAllocationProbe:
+        def __init__(self, *args, **kwargs):
+            self.capture_configs = [SimpleNamespace(capture_batch_sizes=[4])]
+            self._buckets, self._num_slots, self.dropped_buckets = {"probe": None}, 2, []
+
+        def warmup_and_capture(self, planned):
+            sampler.build_accelerator_graph_buffers([SimpleNamespace(slot=s) for s in (0, 1)], 4, 340)
+            buffers = sampler._cg_buffers
+            buffers.gather_static((3, 1, 2), 4, 0)
+            default = buffers.sampler_for(4, 0)
+            before_ingest.append((default.temperature_buf.clone(), default.seed_buf.clone()))
+
+    monkeypatch.setattr(capture_tests, "AcceleratorGraphRunner", BufferAllocationProbe)
+    capture_tests.capture_all(execution, {"world_model": torch.nn.Identity()})
+    assert before_ingest[0][0].tolist() == [1] * 4
+    assert before_ingest[0][1].tolist() == [0] * 4
+    buffers = sampler._cg_buffers
+    assert all(buffers.has_slot(rid) for rid in range(1, 5)), "real requests would sample the default row"
+    config = execution.request_configs[sampler_key]
+    for slot in (0, 1):
+        buffers.gather_static((3, 1, 2), 4, slot)
+        planned = buffers.sampler_for(4, slot)
+        assert planned.temperature_buf[:3].tolist() == [config.temperature] * 3
+        assert planned.seed_buf[:3].tolist() == [config._seed] * 3
+        # The padded row alone uses default parameters.
+        assert planned.temperature_buf[3].item() == 1
 
 
 def test_real_state_handles_write_every_layer_and_refresh_context(execution):

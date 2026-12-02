@@ -48,6 +48,7 @@ def regions(execution, node, capture=False):
             config = configs[name]
             assert len(runner._graphs) == len(config.capture_batch_sizes) * runner._num_slots
             assert not runner.dropped_shapes
+        execution.reset_requests()
     return result
 
 

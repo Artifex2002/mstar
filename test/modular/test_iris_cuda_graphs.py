@@ -38,6 +38,10 @@ def capture_all(execution, nodes):
         )
         print(f"{name}: {expected} capture buckets, {runner._num_slots} slots each; no dropped buckets")
         graphs[name] = runner
+    # Production warms up before ingest. The fixture also supports eager tests,
+    # so its requests existed before capture allocated sampler masters. Re-ingest
+    # now, through the normal lifecycle, so real rows don't read default scalars.
+    execution.reset_requests()
     return graphs
 
 
@@ -54,6 +58,10 @@ def test_official_weights_replay_all_phases_padding_turnover_and_refresh(executi
     batched = execution.execute_batch(nodes["image_encoder"], images, [info()] * 3,
                                       graphs=graphs["image_encoder"])
     reference = execution.execute_batch(nodes["image_encoder"], [images[0]], [info()], [4])[0]
+    for name in reference:
+        context = f"initial encoder output {name}"
+        torch.testing.assert_close(batched[0][name][0], reference[name][0], rtol=0, atol=0,
+                                   msg=lambda message, context=context: f"{context}:\n{message}")
     seen_keys, used_slots = set(), set()
     calls = 0
     for frame in range(20):
@@ -68,7 +76,11 @@ def test_official_weights_replay_all_phases_padding_turnover_and_refresh(executi
                 {**reference, "actions": [actions[0]]}
             ], [info(frame, index)], [4])[0]
             for name in reference:
-                torch.testing.assert_close(batched[0][name][0], reference[name][0], rtol=0, atol=0)
+                context = f"frame={frame} call={index} kind={call.kind} slot={calls % 2} rid=1 output={name}"
+                torch.testing.assert_close(
+                    batched[0][name][0], reference[name][0], rtol=0, atol=0,
+                    msg=lambda message, context=context: f"{context}:\n{message}",
+                )
             seen_keys.add(call.batch_key)
             used_slots.add(calls % 2)
             calls += 1
