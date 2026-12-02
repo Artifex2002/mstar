@@ -1,0 +1,24 @@
+# Paired with iris.yaml: only graph segmentation and sampler ownership differ.
+model: "iris_split"
+max_seq_len: 340
+
+model_kwargs:
+  game: "Breakout"
+  max_rollout_horizon: 20
+  max_batch_size: 4
+  enable_cuda_graphs: true
+
+node_groups:
+  - node_names: [image_encoder, world_model, world_heads, image_decoder]
+    ranks: [0]
+
+resources:
+  world_attn:
+    backend: torch_static
+  encoder_attn:
+    backend: torch_static
+  decoder_attn:
+    backend: torch_static
+  world_kv:
+    page_size: 16
+    max_num_pages: 128

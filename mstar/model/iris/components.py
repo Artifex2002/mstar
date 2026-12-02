@@ -179,14 +179,44 @@ class WorldNetwork(nn.Module):
         )
 
     def forward(self, tokens, positions, call, attend):
+        return self.predict(self.backbone(tokens, positions, call, attend), call)
+
+    def backbone(self, tokens, positions, call, attend):
         embedding = self.action_embedding if call.kind == "action" else self.observation_embedding
         x = embedding(tokens) + self.pos_emb(positions.reshape(tokens.shape))
         for layer, block in enumerate(self.blocks):
             x = block(x, layer, attend)
         x = self.ln_f(x)
+        return x
+
+    def predict(self, x, call):
         # The official heads omit position 15 mod 17; reward/end exist only on actions.
         observation_rows = x[:, :15] if call.kind == "prime" else x if call.sample_index is not None else x[:, :0]
         action_rows = x if call.kind == "action" else x[:, :0]
         return WorldOutput(
             x, self.head_observations(observation_rows), self.head_rewards(action_rows), self.head_ends(action_rows)
         )
+
+
+class WorldBackbone(nn.Module):
+    """The original world network up to and including its final normalization."""
+
+    def __init__(self, network):
+        super().__init__()
+        for name in ("blocks", "ln_f", "pos_emb", "action_embedding", "observation_embedding"):
+            setattr(self, name, getattr(network, name))
+
+    def forward(self, tokens, positions, call, attend):
+        return WorldNetwork.backbone(self, tokens, positions, call, attend)
+
+
+class WorldHeads(nn.Module):
+    """The same prediction heads, with unchanged selection of output rows."""
+
+    def __init__(self, network):
+        super().__init__()
+        for name in ("head_observations", "head_rewards", "head_ends"):
+            setattr(self, name, getattr(network, name))
+
+    def forward(self, hidden, call):
+        return WorldNetwork.predict(self, hidden, call)

@@ -156,19 +156,11 @@ class ImageSubmodule(_FP32, NodeSubmodule):
         return BatchedModelOutput(row_outputs=self._forward_tensors(**inputs))
 
 
-class WorldSubmodule(_FP32, ARNodeSubmodule):
-    def __init__(self, network, max_rollout_horizon=20, max_batch_size=4, enable_cuda_graphs=True):
-        super().__init__()
+class _WorldCalls(_FP32):
+    def _world_settings(self, max_rollout_horizon, max_batch_size, enable_cuda_graphs):
         self._batch_settings(max_batch_size, enable_cuda_graphs)
-        self.network = network
         config = IRISConfig(max_rollout_horizon=max_rollout_horizon)
         self.schedules = tuple(frame_calls(frame) for frame in range(config.max_rollout_horizon))
-
-    def bind_state(self, handles):
-        self.kv = handles["world_kv"]
-        self.observation_sampler = handles["observation_sampler"]
-        self.reward_sampler = handles["reward_sampler"]
-        self.ending_sampler = handles["ending_sampler"]
 
     def _call_for_step(self, fwd_info, loop_counts=None):
         horizon = fwd_info.step_metadata.get("iris_horizon")
@@ -182,6 +174,57 @@ class WorldSubmodule(_FP32, ARNodeSubmodule):
         if type(index) is not int or not 0 <= index < len(calls):
             raise ValueError("IRIS token_loop index is outside the frame schedule.")
         return frame, calls[index]
+
+    def can_batch(self, batch, model_inputs):
+        return (super().can_batch(batch, model_inputs)
+                and len({row.resource_step_info.batch_key for row in model_inputs}) == 1)
+
+    def cg_key_info(self, graph_walk, per_request_info, per_request_input_metadata=None, **kwargs):
+        _walk(graph_walk)
+        snapshots = per_request_input_metadata or {}
+        keys = set()
+        for rid, info in per_request_info.items():
+            counts = snapshots[rid].dynamic_loop_iter_counts if rid in snapshots else None
+            keys.add(self._call_for_step(info, counts)[1].batch_key)
+        return next(iter(keys)) if len(keys) == 1 else None
+
+    def split_batches_by_capture_key(self, graph_walk):
+        return graph_walk == "imagine"
+
+    def check_stop(self, request_id, request_info, outputs):
+        frame, call = self._call_for_step(request_info)
+        return {"token_loop"} if call is self.schedules[frame][-1] else set()
+
+
+class _WorldSampling:
+    def _sample_result(self, result, observation_tokens, reward_class, ending_class, call):
+        if call.kind == "action":
+            reward_class = sample(self.reward_sampler, result.logits_rewards[:, 0]).reshape(-1, 1)
+            ending_class = sample(self.ending_sampler, result.logits_ends[:, 0]).reshape(-1, 1)
+        if call.sample_index is not None:
+            # Decoder feedback may still refer to the previous frame's codes.
+            observation_tokens = observation_tokens.clone()
+            observation_tokens[:, call.sample_index] = sample(
+                self.observation_sampler, result.logits_observations[:, 0],
+            )
+        return {
+            "observation_tokens": observation_tokens,
+            "reward_class": reward_class,
+            "ending_class": ending_class,
+        }
+
+
+class WorldSubmodule(_WorldSampling, _WorldCalls, ARNodeSubmodule):
+    def __init__(self, network, max_rollout_horizon=20, max_batch_size=4, enable_cuda_graphs=True):
+        super().__init__()
+        self._world_settings(max_rollout_horizon, max_batch_size, enable_cuda_graphs)
+        self.network = network
+
+    def bind_state(self, handles):
+        self.kv = handles["world_kv"]
+        self.observation_sampler = handles["observation_sampler"]
+        self.reward_sampler = handles["reward_sampler"]
+        self.ending_sampler = handles["ending_sampler"]
 
     def get_input_sequence_len(self, graph_walk, fwd_info, inputs, **kwargs):
         _walk(graph_walk)
@@ -224,22 +267,6 @@ class WorldSubmodule(_FP32, ARNodeSubmodule):
             cg_key_info=call.batch_key,
         )
 
-    def can_batch(self, batch, model_inputs):
-        return (super().can_batch(batch, model_inputs)
-                and len({row.resource_step_info.batch_key for row in model_inputs}) == 1)
-
-    def cg_key_info(self, graph_walk, per_request_info, per_request_input_metadata=None, **kwargs):
-        _walk(graph_walk)
-        snapshots = per_request_input_metadata or {}
-        keys = set()
-        for rid, info in per_request_info.items():
-            counts = snapshots[rid].dynamic_loop_iter_counts if rid in snapshots else None
-            keys.add(self._call_for_step(info, counts)[1].batch_key)
-        return next(iter(keys)) if len(keys) == 1 else None
-
-    def split_batches_by_capture_key(self, graph_walk):
-        return graph_walk == "imagine"
-
     def get_accelerator_graph_configs(self, device, tp_world_size=1):
         if not self.capture_enabled:
             return []
@@ -269,27 +296,10 @@ class WorldSubmodule(_FP32, ARNodeSubmodule):
 
     def _forward_tensors(self, tokens, observation_tokens, reward_class, ending_class, call):
         result = self.compute(tokens, call)
-        if call.kind == "action":
-            reward_class = sample(self.reward_sampler, result.logits_rewards[:, 0]).reshape(-1, 1)
-            ending_class = sample(self.ending_sampler, result.logits_ends[:, 0]).reshape(-1, 1)
-        if call.sample_index is not None:
-            # Decoder feedback may still refer to the previous frame's codes.
-            observation_tokens = observation_tokens.clone()
-            observation_tokens[:, call.sample_index] = sample(
-                self.observation_sampler, result.logits_observations[:, 0],
-            )
-        return {
-            "observation_tokens": observation_tokens,
-            "reward_class": reward_class,
-            "ending_class": ending_class,
-        }
+        return self._sample_result(result, observation_tokens, reward_class, ending_class, call)
 
     def forward(self, graph_walk, engine_inputs, **inputs):
         return {name: [value[0]] for name, value in self._forward_tensors(**inputs).items()}
 
     def forward_batched(self, graph_walk, engine_inputs, **inputs):
         return BatchedModelOutput(row_outputs=self._forward_tensors(**inputs))
-
-    def check_stop(self, request_id, request_info, outputs):
-        frame, call = self._call_for_step(request_info)
-        return {"token_loop"} if call is self.schedules[frame][-1] else set()

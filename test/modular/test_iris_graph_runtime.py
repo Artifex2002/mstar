@@ -26,9 +26,12 @@ class _GraphOnlyIRIS(IRISModel):
 
 
 class _Rollout:
+    model_cls = _GraphOnlyIRIS
+    config_name = "iris.yaml"
+
     def __init__(self, horizon, inboxes):
-        self.model = _GraphOnlyIRIS(max_rollout_horizon=max(20, horizon))
-        path = Path(__file__).resolve().parents[2] / "configs/iris.yaml"
+        self.model = self.model_cls(max_rollout_horizon=max(20, horizon))
+        path = Path(__file__).resolve().parents[2] / "configs" / self.config_name
         worker_graph, = self.model.get_worker_graphs(str(path))
         # The conductor assigns dense deployment IDs after placement.
         worker_graph.worker_graph_id = 0

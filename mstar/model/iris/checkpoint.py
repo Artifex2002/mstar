@@ -6,7 +6,7 @@ from pathlib import Path
 
 import torch
 
-from mstar.model.iris.components import Tokenizer, WorldNetwork
+from mstar.model.iris.components import Tokenizer, WorldBackbone, WorldHeads, WorldNetwork
 from mstar.model.iris.config import (
     CHECKPOINT_FILE,
     CHECKPOINT_REVISION,
@@ -59,14 +59,29 @@ def load_submodule(path: Path, node_name: str, max_rollout_horizon: int, device,
                    max_batch_size=4, enable_cuda_graphs=True):
     from mstar.model.iris.submodules import ImageSubmodule, WorldSubmodule
 
+    world = node_name in ("world_model", "world_backbone", "world_heads")
+    if not world and node_name not in ("image_encoder", "image_decoder"):
+        raise ValueError(f"Unknown IRIS checkpoint node: {node_name!r}")
+
     state = torch.load(path, map_location="cpu", weights_only=True)
     tokenizer_state, world_state = inference_state(state)
     # Loading with assign avoids allocating random copies of all checkpoint parameters.
     with torch.device("meta"):
-        network = WorldNetwork() if node_name == "world_model" else Tokenizer()
-    network.load_state_dict(world_state if node_name == "world_model" else tokenizer_state, strict=True, assign=True)
+        network = WorldNetwork() if world else Tokenizer()
+    network.load_state_dict(world_state if world else tokenizer_state, strict=True, assign=True)
     if node_name == "world_model":
         module = WorldSubmodule(network, max_rollout_horizon, max_batch_size, enable_cuda_graphs)
+    elif world:
+        from mstar.model.iris.split_submodules import WorldBackboneSubmodule, WorldHeadsSubmodule
+
+        if node_name == "world_backbone":
+            module = WorldBackboneSubmodule(
+                WorldBackbone(network), max_rollout_horizon, max_batch_size, enable_cuda_graphs,
+            )
+        else:
+            module = WorldHeadsSubmodule(
+                WorldHeads(network), max_rollout_horizon, max_batch_size, enable_cuda_graphs,
+            )
     else:
         module = ImageSubmodule(network, decode=node_name == "image_decoder",
                                 max_batch_size=max_batch_size, enable_cuda_graphs=enable_cuda_graphs)

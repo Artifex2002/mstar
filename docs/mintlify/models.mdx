@@ -23,6 +23,7 @@ Registered model families
 | `cosyvoice3` | `FunAudioLLM/Fun-CosyVoice3-0.5B-2512` | Zero-shot voice-cloning TTS: Qwen2-0.5B speech-token LM with RAS sampling, DiT flow-matching decoder and causal HiFT vocoder, streamed in chunks. Clones from a preset or an uploaded clip. 24 kHz. |
 | `dreamerv3` *(Development scaffold)* | Not selected | Frozen DreamerV3 policy integration under development; inference is not implemented yet. |
 | `iris` *(Experimental)* | `eloialonso/iris` (`pretrained_models/Breakout.pt`) | FP32 Breakout rollout with compatible-row batching and capture declarations; CUDA validation pending. |
+| `iris_split` *(Experimental)* | Same pinned Breakout checkpoint as `iris`. | Controlled graph experiment: separately scheduled backbone and prediction heads/samplers; CUDA validation pending. |
 | `kokoro` | `hexgrad/Kokoro-82M` | TTS (82M, not autoregressive): misaki G2P + PL-BERT prosody + iSTFTNet decoder, 54 bundled voices and voice blends, sentence-chunked streaming, batched across requests. |
 | `voxcpm2` | `openbmb/VoxCPM2` | Tokenizer-free TTS: MiniCPM-4 base and residual LMs emit continuous latent patches through a local flow-matching DiT, decoded by AudioVAE V2 in streamed chunks. Zero-shot, voice design, and cloning from a clip. 48 kHz. |
 | `muse_glimmer` *(Beta)* | `meta-models/Muse-Glimmer-30B` | Meta's 30B dense agentic VLM (text + image in, text out): sliding-window and NoPE global attention layers 3:1, plus a windowed ViT perception encoder. |
@@ -260,6 +261,75 @@ eager execution. These CUDA tests skip without a GPU or cached checkpoint.
 the pinned checkpoint, runs those acceptance tests and packages logs, JUnit results
 and hardware/software metadata. It fails on skipped CUDA acceptance cases. No
 throughput or latency improvement is claimed before measurement on a GPU.
+
+### IRIS split-head experiment (`iris_split`)
+
+`configs/iris_split.yaml` pairs with `configs/iris.yaml`. Both variants are
+available in one checkout. They use the same checkpoint, FP32 math, call schedule,
+request/output contract, sampler names and seeds, attention backend, batch limit,
+capture settings, KV geometry/page pool and single-rank placement. The split
+`token_loop` runs `world_model` (embeddings, Transformer, final normalization)
+then `world_heads` (prediction heads and sampling). Only the heads finish the
+inner loop. The encoder, decoder and outer rollout loop are reused.
+
+The extra graph boundary routes FP32 `world_hidden` and the unchanged carry.
+Intermediate carry signals have `backbone_` names so a loop cannot mistake
+them for its final outputs. KV/attention/positions stay on `world_model`;
+sampler declarations move to `world_heads`. Shared neural functions preserve
+the checkpoint's parameter names and operation order. Both nodes retain the
+baseline's compatible-row keys and engine-owned capture declarations. Scheduling,
+tensor routing/copies and two capture/lifecycle boundaries are the treatment being
+measured: this is not a claim that changing only YAML is sufficient or faster.
+
+`test_iris_split.py` checks paired settings, parameter partitioning, a 20-frame
+batched CPU rollout against the fused path (random and cached official weights),
+and real Rust graph routing. CPU sampling uses the existing greedy test substitute.
+`test_iris_split_cuda.py` checks captured split execution against fused eager
+execution with real weights, padded/reordered rows, two slots and context refresh;
+it skips without CUDA or the checkpoint. GPU and stochastic parity remain acceptance
+requirements; CPU passes alone are not evidence of capture or throughput.
+
+On CUDA, run both acceptance cases without skips before timing:
+
+```bash
+python -m pytest test/modular/test_iris_split_cuda.py -vv -s --timeout=900
+```
+
+For a controlled HTTP benchmark, first pass CUDA acceptance, then follow
+`.claude/skills/benchmarking/SKILL.md`: activate the environment, start/stop servers
+through its `scripts/server.sh`, use the same GPU and transport, and retain logs.
+Run arms sequentially so they do not compete for the GPU. For the fused arm:
+
+```bash
+source .venv/bin/activate
+.claude/skills/benchmarking/scripts/server.sh start iris-fused 8100 -- \
+  mstar serve iris --config configs/iris.yaml --gpus 0 --port 8100
+python -m benchmark.iris_graphs --image /absolute/path/to/rgb64.png \
+  --label fused --horizon 20 --concurrency 1 2 4 --requests 20 \
+  --output /tmp/iris-fused-01.json
+.claude/skills/benchmarking/scripts/server.sh stop iris-fused
+```
+
+For the split arm, use `iris-split` as the server label, `iris_split` as the
+model, `configs/iris_split.yaml` as its config, `--label split` and a new
+output path. The benchmark sends identical images, actions and request seeds via
+the native `/generate` endpoint, measures client-visible first-frame/streaming
+and request latency and frame throughput, and requires exactly the horizon's
+frames/rewards/endings. It records payload digests and raw trials. Any measured
+failure gives a nonzero exit status; do not interpret that run as a speedup.
+The recorded commit identifies the client checkout: independently record the
+server checkout and GPU/torch/CUDA build from the server logs.
+
+Use horizons 1, 19 and 20; repeat each arm with new result paths and reverse the
+arm order. Compare equal concurrency/workload rows, inspect output digests and
+failures, and use `benchmark/worker_phases/` to separate host work from GPU waits.
+Include both end-to-end and phase measurements: a neural-only microbenchmark
+would omit the scheduler and routing overhead this experiment is designed to test.
+The batching limits and compatibility rules match, but the scheduler may form
+different batches once the extra node exists. Start at concurrency one to isolate
+the boundary, then inspect batch sizes in the phase logs at higher concurrency.
+For eager comparisons, disable `enable_cuda_graphs` in both paired configs;
+do not compare one captured arm with one eager arm.
 
 ## GLM-5.2 / GLM-5.3-Flash (`glm52`, `glm5_next`) {#glm-5-2-glm-5-3-flash-glm52-glm5-next}
 

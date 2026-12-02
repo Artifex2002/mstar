@@ -51,11 +51,14 @@ class IRISModel(Model):
     def get_autocast_dtype(self):
         return torch.float32
 
+    def _checkpoint_node_name(self, node_name):
+        return node_name
+
     def get_submodule(
         self, node_name: str, device="cpu", tp_group=None,
         autocast_dtype: torch.dtype | None = None, moe_parallel=None, cfg_group=None,
     ):
-        if node_name not in ("image_encoder", "world_model", "image_decoder"):
+        if node_name not in self.nodes:
             raise ValueError(f"Unknown IRIS node: {node_name!r}")
         if self.skip_weight_loading:
             return None
@@ -70,7 +73,7 @@ class IRISModel(Model):
         if key not in self._submodules:
             path = resolve_checkpoint(self.checkpoint_path, self.model_path_hf, self.cache_dir)
             self._submodules[key] = load_submodule(
-                path, node_name, self.config.max_rollout_horizon, device,
+                path, self._checkpoint_node_name(node_name), self.config.max_rollout_horizon, device,
                 self.config.max_batch_size, self.config.enable_cuda_graphs,
             )
         return self._submodules[key]

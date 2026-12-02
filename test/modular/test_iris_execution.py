@@ -62,10 +62,10 @@ def execution(monkeypatch, request):
     monkeypatch.setattr(kv_module, "KVTransferManager", NoTransfer)
     if device.type == "cpu":
         monkeypatch.setattr(torch.accelerator, "is_available", lambda: False)
-    model = IRISModel(skip_weight_loading=True)
+    model = options.get("model_cls", IRISModel)(skip_weight_loading=True)
     declarations = model.declare_state()
     specs = build_specs(declarations, kernel_settings=model.kernel_settings())
-    apply_yaml_overrides(specs, yaml.safe_load((ROOT / "configs/iris.yaml").read_text()))
+    apply_yaml_overrides(specs, yaml.safe_load((ROOT / "configs" / options.get("config", "iris.yaml")).read_text()))
     specs = resolve_spec_dependencies(specs)
     resources = {
         key: build_resource(spec, EngineResourceInfo(
