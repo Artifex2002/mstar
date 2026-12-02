@@ -2491,16 +2491,24 @@ class PiecewiseAcceleratorGraphRunner:
                 raise RuntimeError(f"piecewise {self._label!r} eager admit failed: {outcome.reason}")
             self._step_runner.plan(step)
         ids = list(request_ids) if request_ids is not None else []
-        out = self._normalize_output(self._config.capture_fn(PiecewiseCallInputs(
-            static_inputs=static_inputs,
-            engine_inputs=ModelInputsFromEngine(
-                request_ids=ids, per_request_info=dummy_metadata(ids, PIECEWISE_WALK),
-                resources=dict(self._resources),
-            ),
-            kwargs=self._config.forward_kwargs,
-        )))
-        if step is not None:
-            self._step_runner.commit(step)
+        try:
+            if step is not None:
+                step.begin_calls()
+            out = self._normalize_output(self._config.capture_fn(PiecewiseCallInputs(
+                static_inputs=static_inputs,
+                engine_inputs=ModelInputsFromEngine(
+                    request_ids=ids, per_request_info=dummy_metadata(ids, PIECEWISE_WALK),
+                    resources=dict(self._resources), step=step,
+                ),
+                kwargs=self._config.forward_kwargs,
+            )))
+            if step is not None:
+                step.check_calls()
+                self._step_runner.commit(step)
+                step.commit_calls()
+        finally:
+            if step is not None:
+                step.end_calls()
         return PiecewiseOutput(out, real_total_tokens if is_packed else real_bs)
 
     @staticmethod
