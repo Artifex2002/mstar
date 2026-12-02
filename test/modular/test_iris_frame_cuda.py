@@ -18,7 +18,7 @@ pytestmark = [pytest.mark.skipif(not torch.cuda.is_available(), reason="requires
 
 
 @pytest.mark.parametrize("execution", [{"device": "cuda", "greedy": True}, {"device": "cuda"}], indirect=True)
-@torch.inference_mode()
+@torch.no_grad()
 def test_frame_regions_capture_all_buckets_and_match_token_scheduling(execution):
     model = IRISFrameModel(checkpoint_path=str(CHECKPOINT))
     reference = IRISModel(checkpoint_path=str(CHECKPOINT))

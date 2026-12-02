@@ -28,7 +28,9 @@ def capture_all(execution, nodes):
         runner = AcceleratorGraphRunner(
             name, module, selected, StepRunner(selected), execution.device, None, groups, 2, head_shards=1,
         )
-        with torch.inference_mode(), fp32_precision_scope(node_fp32_precision(name, module)):
+        # Plans outlive capture and are updated outside the forward's grad scope.
+        # Keep normal tensors, as in Engine.warmup; inference tensors reject those updates.
+        with torch.no_grad(), fp32_precision_scope(node_fp32_precision(name, module)):
             runner.warmup_and_capture(None)
         expected = sum(len(config.capture_batch_sizes) for config in runner.capture_configs)
         assert len(runner._buckets) == expected and not runner.dropped_buckets, (

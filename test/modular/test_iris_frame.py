@@ -101,7 +101,7 @@ def test_request_capacity_is_checked_before_the_frame_forward(execution):
 
 
 @pytest.mark.parametrize("cached_weights", [False, True])
-@torch.inference_mode()
+@torch.no_grad()
 def test_frame_rollout_matches_token_scheduling_with_real_state(execution, cached_weights):
     if cached_weights and not CHECKPOINT.is_file():
         pytest.skip("Pinned Breakout checkpoint not cached")

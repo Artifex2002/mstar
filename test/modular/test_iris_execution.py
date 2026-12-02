@@ -13,7 +13,15 @@ import yaml
 from mstar.conductor.request_info import CurrentForwardPassInfo
 from mstar.distributed.communication import CommGroup, JointGroups
 from mstar.engine.fp32_precision import fp32_precision_scope, node_fp32_precision
-from mstar.engine.resources import StepContext, StepRunner, apply_yaml_overrides, resolve_spec_dependencies
+from mstar.engine.resources import (
+    BucketKey,
+    SlotLease,
+    StepContext,
+    StepRunner,
+    apply_yaml_overrides,
+    resolve_spec_dependencies,
+)
+from mstar.engine.resources.attn.config import AttentionStep
 from mstar.engine.resources.base import EngineResourceInfo, build_resource
 from mstar.engine.resources.kv.config import KVReqConfig
 from mstar.engine.state.adapters import build_specs, kv_layouts, node_handles, sampling_configs, state_steps
@@ -106,7 +114,7 @@ def execution(monkeypatch, request):
         step.begin_calls()
         try:
             args = module.preprocess("imagine", None, [row])
-            with torch.inference_mode(), fp32_precision_scope(node_fp32_precision("test", module)):
+            with torch.no_grad(), fp32_precision_scope(node_fp32_precision("test", module)):
                 result = module("imagine", None, **args)
             step.check_calls()
             runner.commit(step)
@@ -143,7 +151,7 @@ def execution(monkeypatch, request):
         step.begin_calls()
         try:
             args = module.preprocess(walk, engine_inputs, rows)
-            with torch.inference_mode(), fp32_precision_scope(node_fp32_precision("test", module)):
+            with torch.no_grad(), fp32_precision_scope(node_fp32_precision("test", module)):
                 output = (graphs.run_forward(lease, args) if graphs is not None else
                           module.forward_batched(walk, engine_inputs, **args))
             if graphs is None:
@@ -176,6 +184,41 @@ def carry():
         "reward_class": [torch.ones(1, dtype=torch.int64)],
         "ending_class": [torch.zeros(1, dtype=torch.int64)],
     }
+
+
+def test_capture_helper_keeps_attention_buffers_mutable_during_replay(execution, monkeypatch):
+    import test_iris_cuda_graphs as capture_tests
+
+    attention = execution.resources["world_attn"]
+
+    def context(capture=False):
+        bucket = BucketKey("imagine", 2, 2, ("action",))
+        ctx = StepContext((1, 2), "imagine", 0, capture, slot_lease=SlotLease(0, bucket))
+        ctx.plan_results["world_kv"] = {"epoch_0": SimpleNamespace(views=[
+            SimpleNamespace(request_id=rid, page_idxs=[rid], length=3, to_compute=1, start=0)
+            for rid in (1, 2)
+        ])}
+        return ctx
+
+    class AllocationProbe:
+        """Exercise the helper's capture context with real CPU attention buffers."""
+
+        def __init__(self, *args, **kwargs):
+            self.capture_configs = [SimpleNamespace(capture_batch_sizes=[2])]
+            self._buckets, self._num_slots, self.dropped_buckets = {"probe": None}, 2, []
+
+        def warmup_and_capture(self, planned):
+            attention.plan(AttentionStep(), context(capture=True))
+
+    monkeypatch.setattr(capture_tests, "AcceleratorGraphRunner", AllocationProbe)
+    capture_tests.capture_all(execution, {"world_model": torch.nn.Identity()})
+    captured_plan = attention._current["epoch_0"]
+    address = captured_plan.indices.data_ptr()
+    # Planning happens outside the forward's grad context in the real engine.
+    # An inference-mode allocation in capture makes this actual copy_ fail.
+    attention.plan(AttentionStep(), context())
+    assert attention._current["epoch_0"].indices.data_ptr() == address
+    assert not captured_plan.indices.is_inference()
 
 
 def test_real_state_handles_write_every_layer_and_refresh_context(execution):
