@@ -22,6 +22,7 @@ logger = logging.getLogger(__name__)
 
 
 class AttnBackend(Enum):
+    TORCH_STATIC = "torch_static"  # fixed-capacity FP32-compatible capture
     TORCH = "torch"  # eager correctness path, preserving FP32
     # the platform's default, decided when the resource is built
     AUTO = "auto"

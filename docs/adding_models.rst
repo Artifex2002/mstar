@@ -990,8 +990,8 @@ The spec types are:
      - Self-attention planned over the named cache. ``backend`` selects
        ``AttnBackend.AUTO`` (the default, which lets the engine pick the platform's
        paged backend, FlashInfer for now), ``AttnBackend.FLASHINFER``,
-       ``AttnBackend.DENSE``, ``AttnBackend.FLEX``, ``AttnBackend.FLASHINFER_MLA``
-       or ``AttnBackend.TORCH``.
+       ``AttnBackend.DENSE``, ``AttnBackend.FLEX``, ``AttnBackend.FLASHINFER_MLA``,
+       ``AttnBackend.TORCH`` or ``AttnBackend.TORCH_STATIC``.
        Leave it at ``AUTO`` unless the model needs a specific kernel. FlashInfer, dense
        and MLA attention require a ``PagedKVConfig``; FlexAttention requires a
        ``RingKVConfig``. ``DENSE`` runs one varlen pass over each stream's frozen
@@ -1079,7 +1079,8 @@ The spec types are:
        ``head_dim`` (all pre-sharding, as in ``KVConfig``), an ``sm_scale`` that
        defaults to ``head_dim ** -0.5``, ``backend`` (``RaggedAttnBackend.AUTO``, the
        default, ``RaggedAttnBackend.FLASHINFER``, ``RaggedAttnBackend.DENSE``,
-       ``RaggedAttnBackend.CUDNN`` or ``RaggedAttnBackend.TORCH``), ``flashinfer_backend``, the
+       ``RaggedAttnBackend.CUDNN``, ``RaggedAttnBackend.TORCH`` or
+       ``RaggedAttnBackend.TORCH_STATIC``), ``flashinfer_backend``, the
        two CUDA-graph ceilings ``max_segments_per_request`` (``max_segments_per_step``
        for a ``one_row_per_step`` region) and
        ``max_tokens_per_request``, ``compile_op`` and ``workspace_mb``. ``CUDNN`` runs torch's
@@ -1404,6 +1405,20 @@ this trades memory and launches for a simple dtype-preserving baseline. Causal
 queries align to the suffix of the key sequence. Select it per resource under
 ``resources:`` (IRIS is an example), not by calling kernels from model code.
 No throughput or latency benefit is claimed for this backend.
+
+``backend: torch_static`` is the fixed-layout, dtype-preserving counterpart.
+Paged attention gathers to the declared context ceiling, so rows can have different
+KV lengths and page addresses while queries have one equal positive span per row.
+The engine owns stable indices and masks per bucket, slot and label. Plans stage
+through pinned host buffers on CUDA; preplanning writes the inactive slot and promotes
+its plan only at execution. ``force_double_buffer`` also protects those buffers when
+preplanning is disabled. Unwritten keys and values are selected to zero before
+matmul, and padding rows produce finite zero attention outputs. Ragged attention
+requires uniform positive spans per label, and refuses a changed layout in the same
+capture bucket. The backend supports eager execution and accelerator capture;
+``AUTO`` remains unchanged. The same unsharded NHD and self-attention restrictions
+apply. It is a correctness baseline with additional gather/score memory, not a claim
+of improved throughput. ``configs/iris.yaml`` is an opt-in example.
 
 Qwen3.5's tower is the reference on the contract:
 
@@ -3196,14 +3211,14 @@ that a misspelled setting is never silently ignored:
        ``max_slots`` counts the sink unless ``disable_sink_slot``; a value that leaves no
        slot for a request is refused at startup.
    * - ``AttentionSpec``
-     - ``backend`` (``auto`` / ``flashinfer`` / ``dense`` / ``flex`` / ``xpu_paged`` / ``torch``),
+     - ``backend`` (``auto`` / ``flashinfer`` / ``dense`` / ``flex`` / ``xpu_paged`` / ``torch`` / ``torch_static``),
        ``flashinfer_backend`` (``auto`` / ``fa2`` / ``fa3``), ``decode_tensor_cores``
        (``true`` / ``false``), ``decode_fmha`` (``true`` / ``false``)
    * - ``CrossAttentionSpec``
      - ``backend`` (``auto`` / ``flashinfer``), ``flashinfer_backend``
        (``auto`` / ``fa2`` / ``fa3``), ``decode_tensor_cores`` (``true`` / ``false``)
    * - ``RaggedAttentionSpec``
-     - ``backend`` (``auto`` / ``flashinfer`` / ``dense`` / ``cudnn`` / ``torch``), ``flashinfer_backend``
+     - ``backend`` (``auto`` / ``flashinfer`` / ``dense`` / ``cudnn`` / ``torch`` / ``torch_static``), ``flashinfer_backend``
        (unset by default: a self-attention reads the ``ragged_attention`` kernel table; any name,
        ``auto`` / ``fa2`` / ``fa3`` / ``cudnn`` / ``cutlass``, runs that FlashInfer backend and no
        table), ``max_segments_per_request``,

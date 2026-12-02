@@ -26,6 +26,7 @@ def cross_label(q_label: str, kv_label: str) -> str:
 
 
 class RaggedAttnBackend(Enum):
+    TORCH_STATIC = "torch_static"  # uniform spans, including FP32 capture
     TORCH = "torch"  # eager self-attention, preserving FP32
     # the platform's default, decided when the resource is built
     AUTO = "auto"
