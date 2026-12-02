@@ -1,0 +1,238 @@
+"""IRIS state-contract execution on CPU; official weights are an optional cached fixture."""
+
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace
+
+import numpy as np
+import pytest
+import torch
+import yaml
+
+from mstar.conductor.request_info import CurrentForwardPassInfo
+from mstar.distributed.communication import CommGroup, JointGroups
+from mstar.engine.fp32_precision import fp32_precision_scope, node_fp32_precision
+from mstar.engine.resources import StepContext, StepRunner, apply_yaml_overrides, resolve_spec_dependencies
+from mstar.engine.resources.base import EngineResourceInfo, build_resource
+from mstar.engine.resources.kv.config import KVReqConfig
+from mstar.engine.state.adapters import build_specs, kv_layouts, node_handles, sampling_configs, state_steps
+from mstar.model.iris.components import Tokenizer, WorldNetwork
+from mstar.model.iris.iris_model import IRISModel
+from mstar.model.iris.resources import request_kv_layout
+from mstar.model.iris.schedule import frame_calls
+from mstar.model.iris.submodules import ImageSubmodule, WorldSubmodule
+
+ROOT = Path(__file__).resolve().parents[2]
+CHECKPOINT = ROOT / ".ci-results/iris/Breakout.pt"
+TRACE = ROOT / ".ci-results/iris/reference-trace.npz"
+
+
+def info(frame=0, index=0, horizon=20):
+    return CurrentForwardPassInfo(
+        request_id="iris-test", graph_walk="imagine", fwd_index=0,
+        random_seed=0, max_tokens=horizon, rid_handle=1,
+        step_metadata={"iris_horizon": horizon},
+        dynamic_loop_iter_counts={"rollout_loop": frame, "token_loop": index},
+    )
+
+
+@pytest.fixture
+def execution(monkeypatch, request):
+    from mstar.engine.resources.kv import manager as kv_module
+
+    class NoTransfer:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        def remove_request(self, rid):
+            pass
+
+        def cleanup(self):
+            pass
+
+    device = torch.device(getattr(request, "param", "cpu"))
+    if device.type == "cuda" and not torch.cuda.is_available():
+        pytest.skip("CUDA execution requires a CUDA device and torch build")
+    monkeypatch.setattr(kv_module, "KVTransferManager", NoTransfer)
+    if device.type == "cpu":
+        monkeypatch.setattr(torch.accelerator, "is_available", lambda: False)
+    model = IRISModel(skip_weight_loading=True)
+    declarations = model.declare_state()
+    specs = build_specs(declarations, kernel_settings=model.kernel_settings())
+    apply_yaml_overrides(specs, yaml.safe_load((ROOT / "configs/iris.yaml").read_text()))
+    specs = resolve_spec_dependencies(specs)
+    resources = {
+        key: build_resource(spec, EngineResourceInfo(
+            device=device, kv_dtype=torch.float32,
+            joint_comm_group=JointGroups(CommGroup.trivial(), CommGroup.trivial(), CommGroup.trivial()),
+            dependencies={dep: specs[dep] for dep in spec.depends_on()},
+        )) for key, spec in specs.items()
+    }
+    runner = StepRunner(resources)
+    layouts = kv_layouts(declarations, request_kv_layout(20), {})["world_kv"]
+    kv_config = KVReqConfig(needed_labels=list(layouts), prefix_cache=False)
+    kv_config.apply_conductor_config(kv_layout={key: layout.row() for key, layout in layouts.items()}, loop_caps={})
+    configs = sampling_configs(model.get_request_resource_configs([], [], {"iris_horizon": 20}), declarations)
+    for key, config in configs.items():
+        config.apply_conductor_config(seed=0, resource_key=key)
+        # Only sampling kernels are substituted: resources and state handles remain real.
+        if device.type == "cpu":
+            monkeypatch.setattr(resources[key], "sample", lambda rids, logits: logits.argmax(-1))
+    runner.ingest_request(1, {"world_kv": kv_config, **configs})
+
+    def bind(module, node):
+        module.bind_node_state(node_handles(model, node, resources))
+        return module.to(device).eval()
+
+    def execute(module, signals, metadata):
+        # Simulate transport before preparation; the model hooks themselves never move tensors.
+        signals = {name: [value.to(device) for value in values] for name, values in signals.items()}
+        row = module.prepare_inputs("imagine", metadata, signals)
+        step = state_steps(module.declare_step("imagine", [1], [row]), module.state_handles, graph_walk="imagine")
+        step.set_ctx(StepContext((1,), "imagine", 0, False))
+        assert runner.admit(step).outcome.ok
+        runner.plan(step)
+        step.begin_calls()
+        try:
+            args = module.preprocess("imagine", None, [row])
+            with torch.inference_mode(), fp32_precision_scope(node_fp32_precision("test", module)):
+                result = module("imagine", None, **args)
+            step.check_calls()
+            runner.commit(step)
+            step.commit_calls()
+            return result
+        finally:
+            step.end_calls()
+
+    yield SimpleNamespace(model=model, resources=resources, bind=bind, execute=execute, device=device)
+    runner.remove_request(1)
+    for resource in resources.values():
+        resource.cleanup()
+
+
+def carry():
+    return {
+        "observation_tokens": [torch.zeros(16, dtype=torch.int64)],
+        "reward_class": [torch.ones(1, dtype=torch.int64)],
+        "ending_class": [torch.zeros(1, dtype=torch.int64)],
+    }
+
+
+def test_real_state_handles_write_every_layer_and_refresh_context(execution):
+    node = execution.bind(WorldSubmodule(WorldNetwork(), 20), "world_model")
+    current = carry()
+    actions = torch.arange(20) % 4
+    for frame in range(20):
+        for index in range(len(frame_calls(frame))):
+            previous = current["observation_tokens"][0]
+            expected = previous.clone()
+            current = execution.execute(node, {**current, "actions": [actions]}, info(frame, index))
+            torch.testing.assert_close(previous, expected, rtol=0, atol=0)
+            assert node.check_stop(1, info(frame, index), current) == (
+                {"token_loop"} if index == len(frame_calls(frame)) - 1 else set()
+            )
+    assert execution.resources["world_pos"].position(1, "epoch_0") == 339
+    assert execution.resources["world_pos"].position(1, "epoch_1") == 33
+
+
+def test_image_nodes_execute_through_real_spatial_handles(execution):
+    tokenizer = Tokenizer()
+    encoder = execution.bind(ImageSubmodule(tokenizer), "image_encoder")
+    decoder = execution.bind(ImageSubmodule(tokenizer, decode=True), "image_decoder")
+    codes = execution.execute(encoder, {"initial_image": [torch.rand(3, 64, 64)]}, info())
+    assert codes["observation_tokens"][0].shape == (16,)
+    output = execution.execute(decoder, codes, info())
+    assert output["frames"][0].shape == (1, 64, 64, 3)
+    assert output["frames"][0].dtype == torch.uint8
+    assert output["observation_tokens"][0].data_ptr() == codes["observation_tokens"][0].data_ptr()
+
+
+def test_neural_nodes_complete_a_real_rust_graph_rollout(execution):
+    from rust_runtime import Inboxes
+    from test_iris_graph_runtime import _Rollout
+
+    tokenizer = Tokenizer()
+    nodes = {
+        "image_encoder": execution.bind(ImageSubmodule(tokenizer), "image_encoder"),
+        "world_model": execution.bind(WorldSubmodule(WorldNetwork()), "world_model"),
+        "image_decoder": execution.bind(ImageSubmodule(tokenizer, decode=True), "image_decoder"),
+    }
+    with TemporaryDirectory(prefix="iris-neural-", dir="/tmp") as directory:
+        rollout = _Rollout(3, Inboxes("worker0", directory))
+        try:
+            order = [("image_encoder", 0, 0)]
+            for frame in range(3):
+                order.extend(("world_model", frame, index) for index in range(len(frame_calls(frame))))
+                order.append(("image_decoder", frame, 0))
+            for name, frame, index in order:
+                routed = rollout.pop(name)
+                loops, = rollout.runtime.get_dynamic_loop_iters([rollout.rid], "default").values
+                if name == "world_model":
+                    assert loops == {"rollout_loop": frame, "token_loop": index}
+                metadata = info(frame, index, horizon=3)
+                outputs = execution.execute(nodes[name], {
+                    key: [rollout.store.get_tensor(uuid)] for key, uuid in routed.items()
+                }, metadata)
+                stops = nodes[name].check_stop(1, metadata, outputs)
+                completed = rollout.complete(name, {
+                    key: rollout.put(values[0]) for key, values in outputs.items()
+                }, stop="token_loop" in stops)
+                assert completed == ([rollout.rid] if name == "image_decoder" and frame == 2 else [])
+            assert rollout.runtime.get_ready_nodes(set()) == []
+        finally:
+            rollout.close()
+
+
+@pytest.mark.skipif(not CHECKPOINT.is_file() or not TRACE.is_file(), reason="official IRIS checkpoint/trace not cached")
+@pytest.mark.parametrize("row", [0, 1])
+@pytest.mark.parametrize("execution", ["cpu", "cuda"], indirect=True)
+def test_official_weights_match_reference_tokenization_and_all_world_calls(execution, row):
+    model = IRISModel(checkpoint_path=str(CHECKPOINT))
+    encoder = execution.bind(model.get_submodule("image_encoder"), "image_encoder")
+    world = execution.bind(model.get_submodule("world_model", tp_group=CommGroup.trivial()), "world_model")
+    decoder = execution.bind(model.get_submodule("image_decoder"), "image_decoder")
+    with np.load(TRACE) as trace:
+        codes = execution.execute(
+            encoder, {"initial_image": [torch.from_numpy(trace["initial/observations"][row])]}, info(),
+        )
+        torch.testing.assert_close(codes["observation_tokens"][0].cpu(), torch.from_numpy(trace["initial/tokens"][row]))
+        call_number = 0
+        # Teacher-force the reference's actual input tokens; compare logits before any sampling.
+        for frame in range(20):
+            for index, call in enumerate(frame_calls(frame)):
+                prefix = f"call/{call_number:04d}"
+                tokens = torch.from_numpy(trace[f"{prefix}/tokens"][row])
+                inputs = {**carry(), "actions": [torch.from_numpy(trace["input/actions"][row])]}
+                if call.kind == "prime":
+                    inputs["observation_tokens"] = [tokens]
+                elif call.kind == "observation":
+                    inputs["observation_tokens"][0][call.input_index] = tokens[0]
+                # A separate callback records compute while normal forward still fulfills every declared draw.
+                original = world.compute
+                captured = []
+
+                def record(tokens, scheduled, original=original, captured=captured):
+                    output = original(tokens, scheduled)
+                    captured.append(output)
+                    return output
+
+                world.compute = record
+                try:
+                    execution.execute(world, inputs, info(frame, index))
+                finally:
+                    world.compute = original
+                for field in captured[0]._fields:
+                    actual = getattr(captured[0], field)[0].cpu()
+                    expected = torch.from_numpy(trace[f"{prefix}/{field}"][row])
+                    torch.testing.assert_close(actual, expected, rtol=2e-5, atol=2e-5)
+                call_number += 1
+            if frame in (0, 18, 19):
+                decoded = execution.execute(decoder, {
+                    "observation_tokens": [torch.from_numpy(trace[f"step/{frame:04d}/tokens"][row])],
+                    "reward_class": [torch.tensor([int(trace[f"step/{frame:04d}/reward"][row]) + 1])],
+                    "ending_class": [torch.tensor([int(trace[f"step/{frame:04d}/done"][row])])],
+                }, info(frame))
+                expected = torch.from_numpy(trace[f"step/{frame:04d}/frame"][row]).permute(1, 2, 0).unsqueeze(0)
+                # Quantizing nearly equal floating pixels can differ by one uint8 unit.
+                error = (decoded["frames"][0].cpu().float() - (expected * 255).to(torch.uint8).float()).abs()
+                assert error.max() <= 1

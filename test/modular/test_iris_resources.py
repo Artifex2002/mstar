@@ -69,6 +69,9 @@ def test_context_refresh_plans_and_teardown(monkeypatch):
     deployment = yaml.safe_load(
         (root / "configs/iris.yaml").read_text()
     )
+    # This test builds only the world array, not the image nodes' attention resources.
+    world_keys = {spec.resource_key for spec in specs}
+    deployment["resources"] = {key: value for key, value in deployment["resources"].items() if key in world_keys}
     apply_yaml_overrides(specs, deployment)
 
     by_key = {spec.resource_key: spec for spec in specs}

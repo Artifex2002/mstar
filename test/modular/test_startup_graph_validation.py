@@ -928,15 +928,6 @@ def _default(name, model_kwargs, tmp_path, monkeypatch):
     return _constructed(name, model_kwargs)
 
 
-def _iris(name, model_kwargs, tmp_path, monkeypatch):
-    # Validate the scaffold's real graph and state without unfinished weight loading.
-    class GraphOnlyIRIS(get_model_class(name)):
-        def get_submodule(self, *args, **kwargs):
-            return None
-
-    return GraphOnlyIRIS(**{**model_init_kwargs(name), **model_kwargs})
-
-
 _FACTORIES = {
     "BagelModel": _bagel,
     "CanaryModel": _canary,
@@ -949,7 +940,6 @@ _FACTORIES = {
     "Flux2KleinModel": _flux2,
     "ZImageModel": _z_image,
     "HiggsAudioModel": _higgs,
-    "IRISModel": _iris,
     "KokoroModel": _kokoro,
     "MiniCPMOModel": _minicpm_o,
     "LTX25Model": _ltx2_5,

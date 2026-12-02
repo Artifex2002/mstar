@@ -31,6 +31,8 @@ def imagination_graph(max_frames: int) -> GraphSection:
         max_iters=TOKENS_PER_BLOCK + 1,
         section=GraphNode(
             name="world_model",
+            # Frame lengths vary with context refresh; the eager baseline stops before its next call.
+            enable_async_scheduling=False,
             input_names={"actions", *WORLD_CARRY},
             outputs=[
                 GraphEdge(next_node="world_model", name=name)

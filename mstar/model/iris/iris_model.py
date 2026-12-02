@@ -28,12 +28,68 @@ class IRISModel(Model):
         model_path_hf: str = HF_REPO,
         game: str = "Breakout",
         max_rollout_horizon: int = 20,
+        checkpoint_path: str | None = None,
+        cache_dir: str | None = None,
+        skip_weight_loading: bool = False,
     ) -> None:
         self.config = IRISConfig(
             game=game,
             max_rollout_horizon=max_rollout_horizon,
         )
         self.model_path_hf = model_path_hf
+        if type(skip_weight_loading) is not bool:
+            raise ValueError("skip_weight_loading must be a boolean.")
+        self.checkpoint_path = checkpoint_path
+        self.cache_dir = cache_dir
+        self.skip_weight_loading = skip_weight_loading
+        self._submodules = {}
+
+    def get_autocast_dtype(self):
+        return torch.float32
+
+    def get_submodule(
+        self, node_name: str, device="cpu", tp_group=None,
+        autocast_dtype: torch.dtype | None = None, moe_parallel=None, cfg_group=None,
+    ):
+        if node_name not in ("image_encoder", "world_model", "image_decoder"):
+            raise ValueError(f"Unknown IRIS node: {node_name!r}")
+        if self.skip_weight_loading:
+            return None
+        if ((tp_group is not None and tp_group.world_size != 1)
+                or moe_parallel is not None or (cfg_group is not None and cfg_group.world_size != 1)):
+            raise ValueError("IRIS's eager baseline does not support model parallelism.")
+        if autocast_dtype not in (None, torch.float32):
+            raise ValueError("IRIS's reference path requires FP32.")
+        from mstar.model.iris.checkpoint import load_submodule, resolve_checkpoint
+
+        key = (node_name, torch.device(device))
+        if key not in self._submodules:
+            path = resolve_checkpoint(self.checkpoint_path, self.model_path_hf, self.cache_dir)
+            self._submodules[key] = load_submodule(path, node_name, self.config.max_rollout_horizon, device)
+        return self._submodules[key]
+
+    def get_output_frame_rate(self, modality="video_frame", request_kwargs=None) -> float:
+        if modality != "video_frame":
+            raise ValueError(f"Unsupported IRIS frame-rate modality: {modality!r}")
+        return 15.0
+
+    def postprocess(self, output: torch.Tensor, modality: str, request_kwargs=None) -> bytes:
+        output = output.detach().cpu()
+        if modality == "video_frame":
+            if output.dtype != torch.uint8 or tuple(output.shape) != (1, 64, 64, 3):
+                raise ValueError("IRIS video_frame must be uint8 shaped [1, 64, 64, 3].")
+        elif modality == "scalar":
+            if output.dtype != torch.float32 or tuple(output.shape) != (1,):
+                raise ValueError("IRIS reward must be float32 shaped [1].")
+            if not ((output == -1) | (output == 0) | (output == 1)).all():
+                raise ValueError("IRIS reward must be -1, 0 or 1.")
+            return output.numpy().astype("<f4", copy=False).tobytes()
+        elif modality == "tensor":
+            if output.dtype != torch.bool or tuple(output.shape) != (1,):
+                raise ValueError("IRIS ending flag must be bool shaped [1].")
+        else:
+            raise ValueError(f"Unsupported IRIS output modality: {modality!r}")
+        return output.contiguous().numpy().tobytes()
 
     def request_kwargs(self) -> frozenset[str]:
         return frozenset({"actions"})

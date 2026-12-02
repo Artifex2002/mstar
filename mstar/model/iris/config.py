@@ -1,6 +1,9 @@
 from dataclasses import dataclass
 
 HF_REPO = "eloialonso/iris"
+CHECKPOINT_FILE = "pretrained_models/Breakout.pt"
+CHECKPOINT_REVISION = "c0539e99adf924d44be0f19b12de00639daa5550"
+CHECKPOINT_SHA256 = "169e3669b7d1901990b4ebce35ff8f3355610fae393e6a587fd62c40faf790f4"
 IMAGE_SHAPE = (3, 64, 64)
 
 OBSERVATION_TOKENS = 16

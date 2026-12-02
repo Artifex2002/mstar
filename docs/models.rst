@@ -59,9 +59,9 @@ Registry keys live in ``mstar/model/registry.py`` (``MODEL_REGISTRY`` / ``HF_MOD
    * - ``dreamerv3`` *(Development scaffold)*
      - Not selected
      - Frozen DreamerV3 policy integration under development; inference is not implemented yet.
-   * - ``iris`` *(Development scaffold)*
+   * - ``iris`` *(Experimental)*
      - ``eloialonso/iris`` (``pretrained_models/Breakout.pt``)
-     - IRIS Transformer world-model integration under development; inference is not implemented yet.
+     - Eager FP32 Breakout world-model inference; CPU reference parity checked, GPU serving unverified.
    * - ``glm5_next``
      - ``zai-org/GLM-5.3-Flash``
      - GLM-5.3-Flash (320B/18B): hybrid KDA linear-attention + MLA MoE causal
@@ -592,42 +592,73 @@ BAGEL notes
   ``graph_walks`` names these walks: ``LLM_cfg_text`` and ``combine_cfg`` both,
   ``LLM_cfg_img`` only ``image_gen_cfg3``.
 
-IRIS graph contract (development scaffold)
------------------------------------------
+IRIS supplied-action world model (experimental)
+----------------------------------------------
 
-``iris`` currently declares the supplied-action Breakout request contract, state and
-computation graph. Neural submodules and checkpoint loading are not implemented, so
-``configs/iris.yaml`` is not an inference-ready deployment.
+``iris`` implements eager FP32 inference for the Breakout checkpoint in
+``eloialonso/iris``. ``configs/iris.yaml`` selects the engine's opt-in ``torch``
+paged and ragged attention backends. Batching, compilation, accelerator capture,
+parallel execution and GPU serving validation remain follow-up work.
 
-The ``imagine`` walk in ``mstar/model/iris/graph.py`` has three nodes::
+The ``imagine`` walk has three nodes::
 
    image_encoder
        -> rollout_loop: token_loop(world_model) -> image_decoder
                              ^                         |
                              +-------- carry ----------+
 
-The encoder takes ``initial_image``. The world model takes the supplied ``actions``
-sequence and the carry signals ``observation_tokens``, ``reward_class`` and
-``ending_class``. Its inner loop routes only the final carry to the decoder. The
-decoder feeds those codes and classes into the next frame and emits ``frames`` as
-``video_frame``, ``reward`` as ``scalar`` and ``ending`` as ``tensor``. Only ``frames``
-counts toward the request's output budget. No decoded RGB is re-encoded between frames.
+``components.py`` contains the inference tokenizer and ten-layer Transformer.
+The encoder normalizes a float32 RGB image of shape ``[3, 64, 64]`` from
+``[0, 1]`` to ``[-1, 1]`` and quantizes its 4-by-4 latent grid into 16 codes
+from a 512-entry codebook. The world model predicts the next image codes,
+reward class and ending class given supplied actions. The decoder reconstructs
+RGB from those codes; decoded RGB is never re-encoded between frames.
 
-``rollout_loop`` has the configured ``max_rollout_horizon`` as its ceiling and the
-number of supplied actions as its request cap. ``token_loop`` permits up to 18 calls:
-one 16-token context-prime call when needed, then one action call and 16 observation
-calls. Ordinary frames need 17 calls and the future world submodule must stop the
-inner loop at that boundary. ``schedule.py`` defines this order; context refresh
-primes from the latest carried codes, after each 19 generated frames.
-The YAML's required ``max_seq_len: 340`` describes a single world-model context,
-not a limit of 340 frames or 340 tokens across the whole rollout.
+``submodules.py`` implements ``prepare_inputs``, ``declare_step``, ``preprocess``,
+``forward`` and the world node's ``check_stop``. Preparation selects views using
+host loop metadata without reading tensor values or transferring them. Each
+step declares its engine-owned state effects: the world KV append/read and
+only the samplers it actually draws from, or temporary spatial self-attention.
+World layers use learned absolute positions, not RoPE. No model code allocates
+KV pages or owns attention plans.
 
-``test/modular/test_iris_graph.py`` checks declarations and Rust graph compilation.
-``test/modular/test_iris_graph_runtime.py`` drives the real Rust runtime with synthetic
-CPU tensors and model-style inner-loop stop signals. It checks input retention, final
-carry routing, frame limits, client modalities and one walk-completion report. These
-tests do not run neural forwards, validate checkpoint output quality, or establish
-asynchronous worker/speculation correctness.
+The inner loop executes one action call followed by 16 observation calls,
+preceded by a 16-token prime on the first frame and after each 19 generated
+frames. ``schedule.py`` selects heads and input slices. ``check_stop`` ends
+ordinary frames after 17 calls; prime frames take 18. Only the world node
+sets ``enable_async_scheduling=False`` so an ordinary frame cannot speculate
+an extra call outside its schedule. The outer loop runs the number of supplied
+actions, bounded by ``max_rollout_horizon`` (20 by default). Ending predictions
+are outputs and do not truncate this supplied-action rollout. ``max_seq_len: 340``
+is a context ceiling, not the lifetime token budget.
+
+``checkpoint.py`` resolves Hub revision
+``c0539e99adf924d44be0f19b12de00639daa5550`` and verifies the Breakout file's
+SHA256 before ``torch.load(weights_only=True)``. Loading is deferred to
+``get_submodule`` on the worker; only the selected node's parameters remain
+owned by that submodule. ``model_kwargs.checkpoint_path`` accepts a local copy
+of that exact checkpoint; ``cache_dir`` selects the Hub cache. The loader
+strictly checks inference weights after translating reference names, excluding
+the actor-critic policy, training-only LPIPS and fixed mask/head-index buffers.
+``skip_weight_loading: true`` is for dummy/startup checks only.
+
+The decoder emits ``frames`` as uint8 ``[1, 64, 64, 3]``, ``reward`` as float32
+``[1]`` with value -1, 0 or 1, and ``ending`` as bool ``[1]``. Model-level
+``postprocess`` serializes raw RGB, little-endian float32 and bool bytes; video
+rate is 15 fps. Only ``frames`` counts toward the output budget. All three nodes
+run FP32 without autocast or TF32 through engine-scoped precision settings.
+
+``test_iris_submodules.py`` checks preparation, declarations, loading guards and
+serialization. ``test_iris_execution.py`` exercises actual state handles,
+admission, planning, KV writes, positions, commit and neural graph routing.
+Its CPU tests substitute deterministic sampler kernels, not state lifecycle.
+Optional cached fixtures at ``.ci-results/iris/Breakout.pt`` and
+``.ci-results/iris/reference-trace.npz`` compare both reference input rows over
+20 frames (342 world calls per row), including context refresh, and decoder
+pixels. The trace was produced by the original IRIS implementation at commit
+``24326aaaa283c527f42b89b44cfdecf2665a7a16`` with that checkpoint. These checks
+establish CPU numerical agreement for the tested inputs, not GPU sampling,
+HTTP serving, throughput or visual quality across games.
 
 GLM-5.2 / GLM-5.3-Flash (``glm52``, ``glm5_next``)
 --------------------------------------------------
