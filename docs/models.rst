@@ -68,6 +68,9 @@ Registry keys live in ``mstar/model/registry.py`` (``MODEL_REGISTRY`` / ``HF_MOD
    * - ``iris_async`` *(Experimental)*
      - Same pinned Breakout checkpoint as ``iris``.
      - Controlled graph experiment: independent, streamed image decoding; CUDA validation pending.
+   * - ``iris_frame`` *(Experimental)*
+     - Same pinned Breakout checkpoint as ``iris``.
+     - Controlled graph experiment: one scheduled world-model step per complete frame; CUDA validation pending.
    * - ``glm5_next``
      - ``zai-org/GLM-5.3-Flash``
      - GLM-5.3-Flash (320B/18B): hybrid KDA linear-attention + MLA MoE causal
@@ -817,6 +820,62 @@ are part of the treatment. Moving the decoder to another rank is a separate
 hardware experiment. This variant assumes supplied actions: an actor that needs
 decoded pixels to choose the next action would restore that dependency. CUDA and
 end-to-end performance validation remain pending; no speedup is claimed.
+
+IRIS complete-frame experiment (``iris_frame``)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+``configs/iris_frame.yaml`` adds the fourth arm, matching the baseline's settings
+apart from its model name. Its graph is::
+
+   image_encoder -> rollout_loop [world_model (complete frame) -> image_decoder]
+                                        ^                            |
+                                        +---------- codes -----------+
+
+Only the outer ``rollout_loop`` remains in the scheduled graph. The world node's
+forward runs the unchanged prime/action/observation schedule inside it. A frame
+still requires 17 Transformer calls, or 18 when priming a context; the embedding
+tables, layers, heads and sampling distributions are unchanged. Over 20 frames
+the worker schedules 20 world-node calls, while the Transformer still executes
+342 calls. The request's actions, codes, rewards, endings and KV layout are shared
+with the baseline, and image decoding still precedes the next frame.
+
+``FrameWorldSubmodule`` uses the existing ``WorldSubmodule`` for token computation
+and its state declarations. It declares a piecewise engine region for each token
+call key. Each region's runner admits, plans and commits its own KV, positions and
+sampling step, including on the eager path. The outer declaration touches none
+of that state, avoiding double advancement. Normal request admission still runs
+before the outer forward. Returned region tensors are owned snapshots. No model
+code allocates a cache, manages streams or captures accelerator graphs.
+
+This needs an engine fix: the piecewise eager fallback now opens/checks/closes
+declared handles and commits their host fields on success, like the engine's
+other eager paths. ``test_piecewise_eager_state.py`` reproduces the missing scope
+without IRIS and checks failure cleanup and commit behavior.
+
+The capture flag retains its meaning: ``enable_cuda_graphs: false`` declares
+eager-only regions, while ``true`` requires all declared region buckets to
+capture before serving. Whole-node capture does not cover a forward whose
+internal calls need separate resource plans. That capture granularity, the
+per-region copies/planning and holding a batch for a whole frame are part of
+this treatment. Keep capture enabled or disabled for every comparison arm;
+the benchmark isolates scheduling granularity, not identical instruction traces.
+
+``test_iris_frame.py`` compares random and cached official weights against the
+token-scheduled baseline on CPU, with reordered batched rows and context refresh.
+CPU sampling uses the existing greedy substitute. It also checks mixed-schedule
+batch rejection and real Rust routing at horizons 1, 19 and 20.
+``test_iris_frame_cuda.py`` requires every region bucket to capture and compares
+greedy and seeded stochastic execution with padded/reordered rows and slot reuse.
+Run both CUDA acceptance cases without skips before timing::
+
+   python -m pytest test/modular/test_iris_frame_cuda.py -vv -s --timeout=900
+
+Use the same HTTP benchmark procedure as the other arms, serving ``iris_frame``
+with ``configs/iris_frame.yaml`` and client ``--label frame``. Record fresh result
+paths for all four arms, the same image/actions/seeds/horizon, concurrency and
+warmup, and compare both client latency/throughput and worker phase timings.
+Full served integration and CUDA/performance validation remain pending; CPU
+parity and fewer scheduled calls are not evidence of a speedup.
 
 GLM-5.2 / GLM-5.3-Flash (``glm52``, ``glm5_next``)
 --------------------------------------------------

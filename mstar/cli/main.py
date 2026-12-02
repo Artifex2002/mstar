@@ -53,6 +53,7 @@ DEFAULT_CONFIGS: dict[str, str] = {
     "iris": "iris.yaml",
     "iris_split": "iris_split.yaml",
     "iris_async": "iris_async.yaml",
+    "iris_frame": "iris_frame.yaml",
     "pi05": "pi05.yaml",
     "vjepa2": "vjepa2.yaml",
     "vjepa2_ac": "vjepa2_ac.yaml",

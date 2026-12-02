@@ -115,7 +115,8 @@ def execution(monkeypatch, request):
         finally:
             step.end_calls()
 
-    def execute_batch(module, signals, metadata, handles=None, graphs=None, slot=0, input_metadata=None):
+    def execute_batch(module, signals, metadata, handles=None, graphs=None, slot=0, input_metadata=None,
+                      piecewise_runners=None):
         from mstar.engine.engine import Engine
 
         handles = handles or list(range(1, len(signals) + 1))
@@ -137,7 +138,8 @@ def execution(monkeypatch, request):
         step.ctx.set_padded_rids(handles)
         assert runner.admit(step).outcome.ok
         runner.plan(step)
-        engine_inputs = ModelInputsFromEngine(handles, {}, captured=lease is not None, step=step)
+        engine_inputs = ModelInputsFromEngine(handles, {}, captured=lease is not None, step=step,
+                                              piecewise_runners=piecewise_runners or {})
         step.begin_calls()
         try:
             args = module.preprocess(walk, engine_inputs, rows)

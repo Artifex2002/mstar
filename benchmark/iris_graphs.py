@@ -1,4 +1,4 @@
-"""Identical native-HTTP workloads for iris, iris_split and iris_async deployments.
+"""Identical native-HTTP workloads for iris, iris_split, iris_async and iris_frame.
 
 Run one arm at a time, with the same GPU and serving settings. This measures the
 real scheduler, graph routing, resource lifecycle and streamed client outputs.

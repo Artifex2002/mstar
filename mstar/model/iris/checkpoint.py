@@ -59,7 +59,7 @@ def load_submodule(path: Path, node_name: str, max_rollout_horizon: int, device,
                    max_batch_size=4, enable_cuda_graphs=True):
     from mstar.model.iris.submodules import ImageSubmodule, WorldSubmodule
 
-    world = node_name in ("world_model", "world_backbone", "world_heads", "async_world")
+    world = node_name in ("world_model", "world_backbone", "world_heads", "async_world", "frame_world")
     if not world and node_name not in ("image_encoder", "image_decoder", "async_decoder"):
         raise ValueError(f"Unknown IRIS checkpoint node: {node_name!r}")
 
@@ -69,7 +69,11 @@ def load_submodule(path: Path, node_name: str, max_rollout_horizon: int, device,
     with torch.device("meta"):
         network = WorldNetwork() if world else Tokenizer()
     network.load_state_dict(world_state if world else tokenizer_state, strict=True, assign=True)
-    if node_name in ("async_world", "async_decoder"):
+    if node_name == "frame_world":
+        from mstar.model.iris.frame_model import FrameWorldSubmodule
+
+        module = FrameWorldSubmodule(network, max_rollout_horizon, max_batch_size, enable_cuda_graphs)
+    elif node_name in ("async_world", "async_decoder"):
         from mstar.model.iris.async_model import AsyncImageSubmodule, AsyncWorldSubmodule
 
         module = (AsyncWorldSubmodule(network, max_rollout_horizon, max_batch_size, enable_cuda_graphs)
