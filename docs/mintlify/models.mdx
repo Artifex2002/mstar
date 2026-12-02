@@ -264,6 +264,16 @@ the pinned checkpoint, runs those acceptance tests and packages logs, JUnit resu
 and hardware/software metadata. It fails on skipped CUDA acceptance cases. No
 throughput or latency improvement is claimed before measurement on a GPU.
 
+For the complete baseline checklist, use `notebooks/iris_baseline_colab.ipynb`.
+It generates an independent trace from pinned original IRIS source, runs CUDA
+reference parity and capture acceptance, builds the Rust frontend and checks
+`/generate` output counts, concurrency and observed cancellation cleanup through
+API/conductor/KV metrics. It then records client measurements and a separate
+worker-phase run. Each stage has its own result; missing/skipped stages do not
+pass. The downloaded ZIP contains logs, JUnit, provenance, the reference fixture
+and timing results, excluding checkpoint weights. This notebook targets `iris`;
+the other graph variants still need their own acceptance and served runs.
+
 ### IRIS split-head experiment (`iris_split`)
 
 `configs/iris_split.yaml` pairs with `configs/iris.yaml`. Both variants are
