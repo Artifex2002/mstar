@@ -1,10 +1,12 @@
-# Eager FP32 Breakout world-model baseline; no batching or accelerator capture.
+# FP32 Breakout rollout with compatible-row batching and engine-managed capture.
 model: "iris"
 max_seq_len: 340
 
 model_kwargs:
   game: "Breakout"
   max_rollout_horizon: 20
+  max_batch_size: 4
+  enable_cuda_graphs: true
 
 node_groups:
   - node_names: [image_encoder, world_model, image_decoder]
@@ -12,11 +14,11 @@ node_groups:
 
 resources:
   world_attn:
-    backend: torch
+    backend: torch_static
   encoder_attn:
-    backend: torch
+    backend: torch_static
   decoder_attn:
-    backend: torch
+    backend: torch_static
   world_kv:
     page_size: 16
-    max_num_pages: 64
+    max_num_pages: 128

@@ -17,7 +17,7 @@ from mstar.utils.generation_kwargs import check_seed
 
 
 class IRISModel(Model):
-    """Supplied-action IRIS world-model request preparation."""
+    """Supplied-action Breakout rollout with engine-owned execution state."""
 
     PREPROCESS_ONLY_KWARGS = ("actions",)
     INTERNAL_KWARGS = ("iris_horizon",)
@@ -28,6 +28,8 @@ class IRISModel(Model):
         model_path_hf: str = HF_REPO,
         game: str = "Breakout",
         max_rollout_horizon: int = 20,
+        max_batch_size: int = 4,
+        enable_cuda_graphs: bool = True,
         checkpoint_path: str | None = None,
         cache_dir: str | None = None,
         skip_weight_loading: bool = False,
@@ -35,6 +37,8 @@ class IRISModel(Model):
         self.config = IRISConfig(
             game=game,
             max_rollout_horizon=max_rollout_horizon,
+            max_batch_size=max_batch_size,
+            enable_cuda_graphs=enable_cuda_graphs,
         )
         self.model_path_hf = model_path_hf
         if type(skip_weight_loading) is not bool:
@@ -57,7 +61,7 @@ class IRISModel(Model):
             return None
         if ((tp_group is not None and tp_group.world_size != 1)
                 or moe_parallel is not None or (cfg_group is not None and cfg_group.world_size != 1)):
-            raise ValueError("IRIS's eager baseline does not support model parallelism.")
+            raise ValueError("IRIS does not support model parallelism.")
         if autocast_dtype not in (None, torch.float32):
             raise ValueError("IRIS's reference path requires FP32.")
         from mstar.model.iris.checkpoint import load_submodule, resolve_checkpoint
@@ -65,7 +69,10 @@ class IRISModel(Model):
         key = (node_name, torch.device(device))
         if key not in self._submodules:
             path = resolve_checkpoint(self.checkpoint_path, self.model_path_hf, self.cache_dir)
-            self._submodules[key] = load_submodule(path, node_name, self.config.max_rollout_horizon, device)
+            self._submodules[key] = load_submodule(
+                path, node_name, self.config.max_rollout_horizon, device,
+                self.config.max_batch_size, self.config.enable_cuda_graphs,
+            )
         return self._submodules[key]
 
     def get_output_frame_rate(self, modality="video_frame", request_kwargs=None) -> float:

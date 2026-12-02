@@ -64,8 +64,9 @@ def test_metadata_only_preparation_and_invalid_schedules(node):
     with pytest.raises(ValueError, match="shaped"):
         node.prepare_inputs("imagine", info(), bad)
     row = node.prepare_inputs("imagine", info(), signals())
-    with pytest.raises(ValueError, match="one request"):
-        node.declare_step("imagine", [1, 2], [row, row])
+    assert len(node.declare_step("imagine", [1, 2], [row, row]).segments) == 2
+    with pytest.raises(ValueError, match="batch key"):
+        node.declare_step("imagine", [1, 2], [row, node.prepare_inputs("imagine", info(0, 1), signals())])
 
 
 def test_concrete_model_dummy_mode_and_cached_factory(monkeypatch):

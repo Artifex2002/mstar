@@ -55,7 +55,8 @@ def inference_state(state: Mapping) -> tuple[dict, dict]:
     return tokenizer, world
 
 
-def load_submodule(path: Path, node_name: str, max_rollout_horizon: int, device):
+def load_submodule(path: Path, node_name: str, max_rollout_horizon: int, device,
+                   max_batch_size=4, enable_cuda_graphs=True):
     from mstar.model.iris.submodules import ImageSubmodule, WorldSubmodule
 
     state = torch.load(path, map_location="cpu", weights_only=True)
@@ -65,8 +66,9 @@ def load_submodule(path: Path, node_name: str, max_rollout_horizon: int, device)
         network = WorldNetwork() if node_name == "world_model" else Tokenizer()
     network.load_state_dict(world_state if node_name == "world_model" else tokenizer_state, strict=True, assign=True)
     if node_name == "world_model":
-        module = WorldSubmodule(network, max_rollout_horizon)
+        module = WorldSubmodule(network, max_rollout_horizon, max_batch_size, enable_cuda_graphs)
     else:
-        module = ImageSubmodule(network, decode=node_name == "image_decoder")
+        module = ImageSubmodule(network, decode=node_name == "image_decoder",
+                                max_batch_size=max_batch_size, enable_cuda_graphs=enable_cuda_graphs)
     # The wrapper owns only the requested node's parameters; unused checkpoint tensors expire here.
     return module.to(device=device, dtype=torch.float32).eval()

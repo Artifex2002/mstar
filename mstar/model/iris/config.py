@@ -30,8 +30,14 @@ class IRISConfig:
 
     game: str = "Breakout"
     max_rollout_horizon: int = 20
+    max_batch_size: int = 4
+    enable_cuda_graphs: bool = True
 
     def __post_init__(self) -> None:
+        if type(self.max_batch_size) is not int or self.max_batch_size < 1:
+            raise ValueError("max_batch_size must be a positive integer.")
+        if type(self.enable_cuda_graphs) is not bool:
+            raise ValueError("enable_cuda_graphs must be a boolean.")
         if self.game != "Breakout":
             raise ValueError(
                 "Only Breakout is supported until other checkpoints are validated."

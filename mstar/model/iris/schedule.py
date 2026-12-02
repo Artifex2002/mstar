@@ -1,13 +1,20 @@
 """Host-known Transformer calls needed to generate one IRIS frame."""
 
 from dataclasses import dataclass
-from typing import Literal
+from typing import Literal, NamedTuple
 
 from mstar.model.iris.config import (
     FRAMES_PER_CONTEXT,
     OBSERVATION_TOKENS,
     TOKENS_PER_BLOCK,
 )
+
+
+class WorldBatchKey(NamedTuple):
+    label: str
+    kind: str
+    input_index: int | None
+    sample_index: int | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -21,6 +28,11 @@ class WorldCall:
     @property
     def span(self) -> int:
         return OBSERVATION_TOKENS if self.kind == "prime" else 1
+
+    @property
+    def batch_key(self) -> WorldBatchKey:
+        # Positions can differ by request; the engine supplies each row's position ids.
+        return WorldBatchKey(self.label, self.kind, self.input_index, self.sample_index)
 
 
 def frame_calls(frame_index: int) -> tuple[WorldCall, ...]:

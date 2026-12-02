@@ -61,7 +61,7 @@ Registry keys live in ``mstar/model/registry.py`` (``MODEL_REGISTRY`` / ``HF_MOD
      - Frozen DreamerV3 policy integration under development; inference is not implemented yet.
    * - ``iris`` *(Experimental)*
      - ``eloialonso/iris`` (``pretrained_models/Breakout.pt``)
-     - Eager FP32 Breakout world-model inference; CPU reference parity checked, GPU serving unverified.
+     - FP32 Breakout rollout with compatible-row batching and capture declarations; CUDA validation pending.
    * - ``glm5_next``
      - ``zai-org/GLM-5.3-Flash``
      - GLM-5.3-Flash (320B/18B): hybrid KDA linear-attention + MLA MoE causal
@@ -595,10 +595,13 @@ BAGEL notes
 IRIS supplied-action world model (experimental)
 ----------------------------------------------
 
-``iris`` implements eager FP32 inference for the Breakout checkpoint in
-``eloialonso/iris``. ``configs/iris.yaml`` selects the engine's opt-in ``torch``
-paged and ragged attention backends. Batching, compilation, accelerator capture,
-parallel execution and GPU serving validation remain follow-up work.
+``iris`` implements FP32 inference for the Breakout checkpoint in
+``eloialonso/iris``. ``configs/iris.yaml`` selects the engine's opt-in ``torch_static``
+paged and ragged attention backends. All three nodes batch compatible rows, up to
+``model_kwargs.max_batch_size`` (4 by default), and declare whole-forward captures
+at batch sizes 1, 2 and 4. ``enable_cuda_graphs: false`` retains batched eager
+execution. Compilation remains disabled; parallel execution is unsupported.
+CUDA capture/replay acceptance is pending a GPU run, not established by CPU tests.
 
 The ``imagine`` walk has three nodes::
 
@@ -632,6 +635,23 @@ actions, bounded by ``max_rollout_horizon`` (20 by default). Ending predictions
 are outputs and do not truncate this supplied-action rollout. ``max_seq_len: 340``
 is a context ceiling, not the lifetime token budget.
 
+World batching groups requests by ``WorldCall.batch_key``: context label, call
+kind, input index and sampled code index. Absolute positions are not in that key:
+requests at different frame positions share a call while retaining independent KV
+and positions. The scheduler separates these groups through
+``split_batches_by_capture_key``. The key returned by ``cg_key_info``, the step's
+key and the capture config's ``additional_key_info`` come from the same property.
+Priming, action and observation calls therefore cannot replay each other's graph.
+Capture count grows with the configured horizon's number of context epochs.
+
+``preprocess`` stacks compatible rows outside capture. ``forward_batched`` returns
+``BatchedModelOutput.row_outputs`` so the engine can clone each batch output once;
+``filter_batched_output`` removes the engine row view's singleton batch axis,
+preserving the existing per-request edge shapes. Neither hook reads tensor values.
+The world's scheduling opt-out above is unchanged: batching and capture do not
+require speculative execution. The YAML's 128-page KV pool accommodates four
+20-frame requests plus the sink page; larger horizons need deployment sizing.
+
 ``checkpoint.py`` resolves Hub revision
 ``c0539e99adf924d44be0f19b12de00639daa5550`` and verifies the Breakout file's
 SHA256 before ``torch.load(weights_only=True)``. Loading is deferred to
@@ -659,6 +679,19 @@ pixels. The trace was produced by the original IRIS implementation at commit
 ``24326aaaa283c527f42b89b44cfdecf2665a7a16`` with that checkpoint. These checks
 establish CPU numerical agreement for the tested inputs, not GPU sampling,
 HTTP serving, throughput or visual quality across games.
+
+``test_iris_batching.py`` compares batched and independent requests, including
+reordered rows with different context lengths and real engine output collection.
+``test_torch_static_attention.py`` checks masks, NaN-filled unused storage,
+padding, slot isolation and preplan promotion. ``test_iris_cuda_graphs.py`` requires
+all declared buckets to capture and replays official weights over 20 frames with
+three real rows padded to four, alternating slots, context refresh and recycled
+request handles. Both greedy and seeded stochastic sampling are checked against
+eager execution. These CUDA tests skip without a GPU or cached checkpoint.
+``notebooks/iris_step5_cuda.ipynb`` installs an isolated Colab environment, downloads
+the pinned checkpoint, runs those acceptance tests and packages logs, JUnit results
+and hardware/software metadata. It fails on skipped CUDA acceptance cases. No
+throughput or latency improvement is claimed before measurement on a GPU.
 
 GLM-5.2 / GLM-5.3-Flash (``glm52``, ``glm5_next``)
 --------------------------------------------------

@@ -1,5 +1,6 @@
 """IRIS state-contract execution on CPU; official weights are an optional cached fixture."""
 
+from copy import deepcopy
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
@@ -21,6 +22,7 @@ from mstar.model.iris.iris_model import IRISModel
 from mstar.model.iris.resources import request_kv_layout
 from mstar.model.iris.schedule import frame_calls
 from mstar.model.iris.submodules import ImageSubmodule, WorldSubmodule
+from mstar.model.submodule_base import ModelInputsFromEngine
 
 ROOT = Path(__file__).resolve().parents[2]
 CHECKPOINT = ROOT / ".ci-results/iris/Breakout.pt"
@@ -50,9 +52,13 @@ def execution(monkeypatch, request):
         def cleanup(self):
             pass
 
-    device = torch.device(getattr(request, "param", "cpu"))
+    options = getattr(request, "param", "cpu")
+    options = {"device": options} if isinstance(options, str) else options
+    device = torch.device(options["device"])
     if device.type == "cuda" and not torch.cuda.is_available():
         pytest.skip("CUDA execution requires a CUDA device and torch build")
+    if device.type == "cuda" and device.index is None:
+        device = torch.device("cuda", torch.cuda.current_device())
     monkeypatch.setattr(kv_module, "KVTransferManager", NoTransfer)
     if device.type == "cpu":
         monkeypatch.setattr(torch.accelerator, "is_available", lambda: False)
@@ -68,17 +74,22 @@ def execution(monkeypatch, request):
             dependencies={dep: specs[dep] for dep in spec.depends_on()},
         )) for key, spec in specs.items()
     }
+    for key, resource in resources.items():
+        resource.bind_dependencies({dep: resources[dep] for dep in specs[key].depends_on()})
     runner = StepRunner(resources)
     layouts = kv_layouts(declarations, request_kv_layout(20), {})["world_kv"]
     kv_config = KVReqConfig(needed_labels=list(layouts), prefix_cache=False)
     kv_config.apply_conductor_config(kv_layout={key: layout.row() for key, layout in layouts.items()}, loop_caps={})
     configs = sampling_configs(model.get_request_resource_configs([], [], {"iris_horizon": 20}), declarations)
     for key, config in configs.items():
+        if options.get("greedy"):
+            config.temperature = 0
         config.apply_conductor_config(seed=0, resource_key=key)
         # Only sampling kernels are substituted: resources and state handles remain real.
         if device.type == "cpu":
             monkeypatch.setattr(resources[key], "sample", lambda rids, logits: logits.argmax(-1))
-    runner.ingest_request(1, {"world_kv": kv_config, **configs})
+    for rid in range(1, 5):
+        runner.ingest_request(rid, deepcopy({"world_kv": kv_config, **configs}))
 
     def bind(module, node):
         module.bind_node_state(node_handles(model, node, resources))
@@ -104,8 +115,53 @@ def execution(monkeypatch, request):
         finally:
             step.end_calls()
 
-    yield SimpleNamespace(model=model, resources=resources, bind=bind, execute=execute, device=device)
-    runner.remove_request(1)
+    def execute_batch(module, signals, metadata, handles=None, graphs=None, slot=0):
+        from mstar.engine.engine import Engine
+
+        handles = handles or list(range(1, len(signals) + 1))
+        rows = [module.prepare_inputs("imagine", meta, {
+            key: [value.to(device) for value in values] for key, values in inputs.items()
+        }) for inputs, meta in zip(signals, metadata, strict=True)]
+        key = module.cg_key_info("imagine", dict(zip(handles, metadata, strict=True)))
+        lease = None
+        real_bs = len(rows)
+        if graphs is not None:
+            lease = graphs.lease_slot("imagine", real_bs, slot, sum(row.input_seq_len for row in rows), key)
+            assert lease is not None, "required IRIS capture was not available; eager fallback forbidden"
+            rows = graphs.pad_inputs(lease, rows)
+            handles = graphs.step_ids(lease, handles)
+        step = state_steps(module.declare_step("imagine", handles, rows), module.state_handles, graph_walk="imagine")
+        step.set_ctx(StepContext(tuple(handles[:real_bs]), "imagine", slot, False, slot_lease=lease))
+        step.ctx.set_padded_rids(handles)
+        assert runner.admit(step).outcome.ok
+        runner.plan(step)
+        engine_inputs = ModelInputsFromEngine(handles, {}, captured=lease is not None, step=step)
+        step.begin_calls()
+        try:
+            args = module.preprocess("imagine", engine_inputs, rows)
+            with torch.inference_mode(), fp32_precision_scope(node_fp32_precision("test", module)):
+                output = (graphs.run_forward(lease, args) if graphs is not None else
+                          module.forward_batched("imagine", engine_inputs, **args))
+            if graphs is None:
+                step.check_calls()
+            runner.commit(step)
+            step.commit_calls()
+            collected = {}
+            Engine._merge_per_rid(None, collected, output, handles[:real_bs], handles, module, {})
+            result = [collected[rid] for rid in handles[:real_bs]]
+            if device.type == "cuda":
+                torch.cuda.synchronize(device)  # Diagnostic assertions and slot reuse, not a throughput harness.
+            if graphs is not None:
+                graphs.release(lease, real_bs)
+            return result
+        finally:
+            step.end_calls()
+
+    yield SimpleNamespace(model=model, resources=resources, bind=bind, execute=execute,
+                          execute_batch=execute_batch, device=device, runner=runner, specs=specs,
+                          request_configs={"world_kv": kv_config, **configs})
+    for rid in range(1, 5):
+        runner.remove_request(rid)
     for resource in resources.values():
         resource.cleanup()
 
@@ -147,7 +203,8 @@ def test_image_nodes_execute_through_real_spatial_handles(execution):
     assert output["observation_tokens"][0].data_ptr() == codes["observation_tokens"][0].data_ptr()
 
 
-def test_neural_nodes_complete_a_real_rust_graph_rollout(execution):
+@pytest.mark.parametrize("batched", [False, True])
+def test_neural_nodes_complete_a_real_rust_graph_rollout(execution, batched):
     from rust_runtime import Inboxes
     from test_iris_graph_runtime import _Rollout
 
@@ -170,9 +227,11 @@ def test_neural_nodes_complete_a_real_rust_graph_rollout(execution):
                 if name == "world_model":
                     assert loops == {"rollout_loop": frame, "token_loop": index}
                 metadata = info(frame, index, horizon=3)
-                outputs = execution.execute(nodes[name], {
+                inputs = {
                     key: [rollout.store.get_tensor(uuid)] for key, uuid in routed.items()
-                }, metadata)
+                }
+                outputs = (execution.execute_batch(nodes[name], [inputs], [metadata])[0] if batched else
+                           execution.execute(nodes[name], inputs, metadata))
                 stops = nodes[name].check_stop(1, metadata, outputs)
                 completed = rollout.complete(name, {
                     key: rollout.put(values[0]) for key, values in outputs.items()

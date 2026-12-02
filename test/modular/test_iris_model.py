@@ -291,7 +291,7 @@ def configured_kv_request(model, horizon):
 def test_engine_request_sizing_and_insufficient_capacity():
     model = RequestOnlyIRIS(max_rollout_horizon=20)
     spec = configured_specs(model)["world_kv"]
-    assert (spec.config.tokens_per_page, spec.config.max_num_pages) == (16, 64)
+    assert (spec.config.tokens_per_page, spec.config.max_num_pages) == (16, 128)
     for horizon, pages in ((1, 3), (19, 22), (20, 25)):
         config = configured_kv_request(model, horizon)
         assert config.pages({"world_model"}, {}, spec.config) == pages

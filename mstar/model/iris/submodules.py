@@ -1,13 +1,21 @@
-"""FP32 IRIS nodes using engine-owned state and an eager, single-row baseline."""
+"""FP32 IRIS nodes with compatible-row batching and engine-owned capture."""
 
 import torch
 
+from mstar.engine.accelerator_graph_config import BatchedAcceleratorGraphConfig, geometric_batch_sizes
 from mstar.engine.state import ArrayStep, SampleStep, Segment, SubmoduleStep, add_read, positions, sample
 from mstar.model.iris.components import Tokenizer
 from mstar.model.iris.config import IMAGE_SHAPE, OBSERVATION_TOKENS, IRISConfig
 from mstar.model.iris.graph import WORLD_CARRY
 from mstar.model.iris.schedule import frame_calls
-from mstar.model.submodule_base import ARNodeInputs, ARNodeSubmodule, InputSeqLenInfo, NodeInputs, NodeSubmodule
+from mstar.model.submodule_base import (
+    ARNodeInputs,
+    ARNodeSubmodule,
+    BatchedModelOutput,
+    InputSeqLenInfo,
+    NodeInputs,
+    NodeSubmodule,
+)
 
 
 def _tensor(inputs, name, shape, dtype=torch.int64):
@@ -20,14 +28,18 @@ def _tensor(inputs, name, shape, dtype=torch.int64):
     return value
 
 
-def _one_row(request_ids, inputs):
-    if len(request_ids) != 1 or len(inputs) != 1:
-        raise ValueError("IRIS's eager baseline supports one request per step.")
+def _rows(request_ids, inputs):
+    if not inputs or len(request_ids) != len(inputs):
+        raise ValueError("IRIS requires one prepared input per request.")
 
 
 def _walk(graph_walk):
     if graph_walk != "imagine":
         raise ValueError(f"Unknown IRIS graph walk: {graph_walk!r}")
+
+
+def _stack(tensors):
+    return tensors[0].unsqueeze(0) if len(tensors) == 1 else torch.stack(tensors)
 
 
 class _FP32:
@@ -36,10 +48,36 @@ class _FP32:
     float32_matmul_precision = "highest"
     cudnn_allow_tf32 = False
 
+    def _batch_settings(self, max_batch_size, enable_cuda_graphs):
+        config = IRISConfig(max_batch_size=max_batch_size, enable_cuda_graphs=enable_cuda_graphs)
+        self.batch_limit = config.max_batch_size
+        self.capture_enabled = config.enable_cuda_graphs
+
+    def max_batch_size(self, graph_walk):
+        return self.batch_limit
+
+    def filter_batched_output(self, request_info, outputs):
+        # Engine row views retain a leading singleton; IRIS edges have no batch axis.
+        return {name: [tensor.squeeze(0) if tensor.ndim == (5 if name == "frames" else 2) else tensor
+                       for tensor in values] for name, values in outputs.items()}
+
+    def can_batch(self, batch, model_inputs):
+        return batch.graph_walk == "imagine" and 0 < len(model_inputs) <= self.batch_limit
+
+    def _captures(self, rows):
+        if not self.capture_enabled:
+            return []
+        return [BatchedAcceleratorGraphConfig(
+            capture_graph_walk="imagine", single_request_inputs=row,
+            additional_key_info=key, capture_batch_sizes=geometric_batch_sizes(self.batch_limit),
+            compile=False, input_seq_dims=dict.fromkeys(row.tensor_inputs, 0) | {"tokens": 0},
+        ) for key, row in rows]
+
 
 class ImageSubmodule(_FP32, NodeSubmodule):
-    def __init__(self, tokenizer, decode=False):
+    def __init__(self, tokenizer, decode=False, max_batch_size=4, enable_cuda_graphs=True):
         super().__init__()
+        self._batch_settings(max_batch_size, enable_cuda_graphs)
         self.decode = decode
         self.embedding = tokenizer.embedding
         if decode:
@@ -65,45 +103,63 @@ class ImageSubmodule(_FP32, NodeSubmodule):
         return NodeInputs(tensor_inputs=tensors, input_seq_len=length)
 
     def declare_step(self, graph_walk, request_ids, inputs, **kwargs):
-        _one_row(request_ids, inputs)
+        _rows(request_ids, inputs)
         kind = "decoder" if self.decode else "encoder"
         return SubmoduleStep(state={
             f"{kind}_features_{size}": ArrayStep(
                 segments=tuple(Segment(rid, f"spatial_{size}", size * size) for rid in request_ids),
                 keep=False,
+                fixed_layout=True,
             ) for size in (4, 8, 16)
         })
 
     def preprocess(self, graph_walk, engine_inputs, inputs):
-        if len(inputs) != 1:
-            raise ValueError("IRIS's image baseline supports one request per step.")
-        return {name: tensor.unsqueeze(0) for name, tensor in inputs[0].tensor_inputs.items()}
+        return {name: _stack([row.tensor_inputs[name] for row in inputs])
+                for name in inputs[0].tensor_inputs}
+
+    def get_accelerator_graph_configs(self, device, tp_world_size=1):
+        if not self.capture_enabled:
+            return []
+        if tp_world_size != 1:
+            raise ValueError("IRIS capture requires an unsharded node.")
+        tensors = ({name: torch.zeros(16 if name == "observation_tokens" else 1,
+                                     dtype=torch.int64, device=device) for name in WORLD_CARRY}
+                   if self.decode else {"initial_image": torch.zeros(IMAGE_SHAPE, dtype=torch.float32, device=device)})
+        return self._captures([(None, NodeInputs(tensor_inputs=tensors,
+                                                 input_seq_len=OBSERVATION_TOKENS if self.decode else 0))])
 
     def _attend(self, q, k, v, label):
         handle = self.features[label]
         handle.add(0, k=k, v=v, keep=False)
         return handle.read(0, q)
 
-    def forward(self, graph_walk, engine_inputs, **inputs):
+    def _forward_tensors(self, **inputs):
         if not self.decode:
             tokens = Tokenizer.encode(self, inputs["initial_image"], self._attend).tokens
             return {
-                "observation_tokens": [tokens[0]],
-                "reward_class": [tokens.new_ones(1)],
-                "ending_class": [tokens.new_zeros(1)],
+                "observation_tokens": tokens,
+                "reward_class": tokens.new_ones((tokens.shape[0], 1)),
+                "ending_class": tokens.new_zeros((tokens.shape[0], 1)),
             }
         frames = Tokenizer.decode_tokens(self, inputs["observation_tokens"], self._attend)
         return {
-            **{name: [inputs[name][0]] for name in WORLD_CARRY},
-            "frames": [(frames * 255).to(torch.uint8).permute(0, 2, 3, 1).contiguous()],
-            "reward": [inputs["reward_class"][0].to(torch.float32) - 1],
-            "ending": [inputs["ending_class"][0].to(torch.bool)],
+            **{name: inputs[name] for name in WORLD_CARRY},
+            "frames": (frames * 255).to(torch.uint8).permute(0, 2, 3, 1).unsqueeze(1).contiguous(),
+            "reward": inputs["reward_class"].to(torch.float32) - 1,
+            "ending": inputs["ending_class"].to(torch.bool),
         }
+
+    def forward(self, graph_walk, engine_inputs, **inputs):
+        return {name: [value[0]] for name, value in self._forward_tensors(**inputs).items()}
+
+    def forward_batched(self, graph_walk, engine_inputs, **inputs):
+        return BatchedModelOutput(row_outputs=self._forward_tensors(**inputs))
 
 
 class WorldSubmodule(_FP32, ARNodeSubmodule):
-    def __init__(self, network, max_rollout_horizon=20):
+    def __init__(self, network, max_rollout_horizon=20, max_batch_size=4, enable_cuda_graphs=True):
         super().__init__()
+        self._batch_settings(max_batch_size, enable_cuda_graphs)
         self.network = network
         config = IRISConfig(max_rollout_horizon=max_rollout_horizon)
         self.schedules = tuple(frame_calls(frame) for frame in range(config.max_rollout_horizon))
@@ -114,11 +170,11 @@ class WorldSubmodule(_FP32, ARNodeSubmodule):
         self.reward_sampler = handles["reward_sampler"]
         self.ending_sampler = handles["ending_sampler"]
 
-    def _call_for_step(self, fwd_info):
+    def _call_for_step(self, fwd_info, loop_counts=None):
         horizon = fwd_info.step_metadata.get("iris_horizon")
         if type(horizon) is not int or not 1 <= horizon <= len(self.schedules):
             raise ValueError("IRIS requires a validated iris_horizon.")
-        counts = fwd_info.dynamic_loop_iter_counts
+        counts = fwd_info.dynamic_loop_iter_counts if loop_counts is None else loop_counts
         frame, index = counts.get("rollout_loop", 0), counts.get("token_loop", 0)
         if type(frame) is not int or not 0 <= frame < horizon:
             raise ValueError("IRIS rollout_loop index is outside the request.")
@@ -151,8 +207,10 @@ class WorldSubmodule(_FP32, ARNodeSubmodule):
         )
 
     def declare_step(self, graph_walk, request_ids, inputs, **kwargs):
-        _one_row(request_ids, inputs)
+        _rows(request_ids, inputs)
         call = inputs[0].resource_step_info
+        if any(row.resource_step_info.batch_key != call.batch_key for row in inputs):
+            raise ValueError("IRIS world rows must have the same call batch key.")
         state = {"world_kv": ArrayStep()}
         if call.sample_index is not None:
             state["observation_sampler"] = SampleStep(apply_penalty=False, apply_filters=False)
@@ -163,15 +221,43 @@ class WorldSubmodule(_FP32, ARNodeSubmodule):
             segments=[Segment(rid, call.label, inp.input_seq_len)
                       for rid, inp in zip(request_ids, inputs, strict=True)],
             state=state,
+            cg_key_info=call.batch_key,
         )
 
+    def can_batch(self, batch, model_inputs):
+        return (super().can_batch(batch, model_inputs)
+                and len({row.resource_step_info.batch_key for row in model_inputs}) == 1)
+
+    def cg_key_info(self, graph_walk, per_request_info, per_request_input_metadata=None, **kwargs):
+        _walk(graph_walk)
+        snapshots = per_request_input_metadata or {}
+        keys = set()
+        for rid, info in per_request_info.items():
+            counts = snapshots[rid].dynamic_loop_iter_counts if rid in snapshots else None
+            keys.add(self._call_for_step(info, counts)[1].batch_key)
+        return next(iter(keys)) if len(keys) == 1 else None
+
+    def split_batches_by_capture_key(self, graph_walk):
+        return graph_walk == "imagine"
+
+    def get_accelerator_graph_configs(self, device, tp_world_size=1):
+        if not self.capture_enabled:
+            return []
+        if tp_world_size != 1:
+            raise ValueError("IRIS capture requires an unsharded node.")
+        calls = {call.batch_key: call for schedule in self.schedules for call in schedule}
+        return self._captures([(key, ARNodeInputs(
+            input_ids=torch.zeros(call.span, dtype=torch.int64, device=device), input_seq_len=call.span,
+            tensor_inputs={name: torch.zeros(16 if name == "observation_tokens" else 1,
+                                             dtype=torch.int64, device=device) for name in WORLD_CARRY},
+            kwargs={"call": call}, resource_step_info=call,
+        )) for key, call in calls.items()])
+
     def preprocess(self, graph_walk, engine_inputs, inputs):
-        if len(inputs) != 1:
-            raise ValueError("IRIS's world-model baseline supports one request per step.")
         row = inputs[0]
         return {
-            "tokens": row.input_ids.unsqueeze(0),
-            **{name: tensor.unsqueeze(0) for name, tensor in row.tensor_inputs.items()},
+            "tokens": _stack([inp.input_ids for inp in inputs]),
+            **{name: _stack([inp.tensor_inputs[name] for inp in inputs]) for name in row.tensor_inputs},
             "call": row.resource_step_info,
         }
 
@@ -181,7 +267,7 @@ class WorldSubmodule(_FP32, ARNodeSubmodule):
     def compute(self, tokens, call):
         return self.network(tokens, positions(self.kv), call, self._attend)
 
-    def forward(self, graph_walk, engine_inputs, tokens, observation_tokens, reward_class, ending_class, call):
+    def _forward_tensors(self, tokens, observation_tokens, reward_class, ending_class, call):
         result = self.compute(tokens, call)
         if call.kind == "action":
             reward_class = sample(self.reward_sampler, result.logits_rewards[:, 0]).reshape(-1, 1)
@@ -193,10 +279,16 @@ class WorldSubmodule(_FP32, ARNodeSubmodule):
                 self.observation_sampler, result.logits_observations[:, 0],
             )
         return {
-            "observation_tokens": [observation_tokens[0]],
-            "reward_class": [reward_class[0]],
-            "ending_class": [ending_class[0]],
+            "observation_tokens": observation_tokens,
+            "reward_class": reward_class,
+            "ending_class": ending_class,
         }
+
+    def forward(self, graph_walk, engine_inputs, **inputs):
+        return {name: [value[0]] for name, value in self._forward_tensors(**inputs).items()}
+
+    def forward_batched(self, graph_walk, engine_inputs, **inputs):
+        return BatchedModelOutput(row_outputs=self._forward_tensors(**inputs))
 
     def check_stop(self, request_id, request_info, outputs):
         frame, call = self._call_for_step(request_info)
