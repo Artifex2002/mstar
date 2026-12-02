@@ -712,6 +712,11 @@ pass. The downloaded ZIP contains logs, JUnit, provenance, the reference fixture
 and timing results, excluding checkpoint weights. This notebook targets ``iris``;
 the other graph variants still need their own acceptance and served runs.
 
+Both Colab notebooks install ``flashinfer-python==0.6.14`` for their pinned CUDA
+12.8 environment: the CUDA sampler imports it even with ``torch_static`` attention.
+The baseline notebook preflights eager and graph-compatible sampling at vocabularies
+2, 3 and 512 before building Rust or running the longer acceptance tests.
+
 IRIS split-head experiment (``iris_split``)
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 

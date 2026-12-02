@@ -62,3 +62,25 @@ def test_junit_acceptance_requires_expected_cases_and_no_skips(tmp_path):
                                ("<testsuite><testcase/><testcase/></testsuite>", True)):
         path.write_text(contents)
         assert accepted(path, 2) == expected
+
+
+def test_colab_installs_sampler_dependency_and_preflights_before_rust_build():
+    for filename in ("iris_baseline_colab.ipynb", "iris_step5_cuda.ipynb"):
+        notebook = json.loads((ROOT / "notebooks" / filename).read_text())
+        code = "\n".join("".join(cell["source"]) for cell in notebook["cells"] if cell["cell_type"] == "code")
+        calls = [node for node in ast.walk(ast.parse(code)) if isinstance(node, ast.Call)
+                 and isinstance(node.func, ast.Name) and node.func.id == "run" and node.args
+                 and isinstance(node.args[0], ast.List)]
+        installs = [call for call in calls if any(isinstance(arg, ast.Constant) and arg.value == "install"
+                                                for arg in call.args[0].elts)]
+        dependency_call = next(call for call in installs if any(
+            isinstance(arg, ast.Constant) and arg.value == "flashinfer-python==0.6.14" for arg in call.args[0].elts
+        ))
+        packages = {arg.value for arg in dependency_call.args[0].elts if isinstance(arg, ast.Constant)}
+        assert {"torch==2.10.0", "torchvision==0.25.0", "torchaudio==2.10.0"} <= packages
+        if filename == "iris_baseline_colab.ipynb":
+            smoke = next(call for call in calls if any(isinstance(arg, ast.Name) and arg.id == "sampling_preflight_code"
+                                                       for arg in call.args[0].elts))
+            rust = next(call for call in calls if any(isinstance(arg, ast.Constant) and arg.value == "develop"
+                                                      for arg in call.args[0].elts))
+            assert dependency_call.lineno < smoke.lineno < rust.lineno
