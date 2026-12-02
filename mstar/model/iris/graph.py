@@ -8,6 +8,12 @@ WORLD_CARRY = ("observation_tokens", "reward_class", "ending_class")
 
 
 def imagination_graph(max_frames: int) -> GraphSection:
+    """Encode once, then generate and decode each frame under nested loops.
+
+    ``max_frames`` is the deployment ceiling; ``get_loop_caps`` supplies each
+    request's rollout limit. The world submodule must stop ``token_loop``
+    after its frame's scheduled calls, before the decoder consumes the carry.
+    """
     if type(max_frames) is not int or max_frames < 1:
         raise ValueError("max_frames must be an integer greater than zero.")
 

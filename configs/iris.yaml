@@ -1,5 +1,6 @@
 # Development scaffold: real inference is not implemented yet.
 model: "iris"
+max_seq_len: 340
 
 model_kwargs:
   game: "Breakout"

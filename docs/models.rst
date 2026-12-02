@@ -592,6 +592,43 @@ BAGEL notes
   ``graph_walks`` names these walks: ``LLM_cfg_text`` and ``combine_cfg`` both,
   ``LLM_cfg_img`` only ``image_gen_cfg3``.
 
+IRIS graph contract (development scaffold)
+-----------------------------------------
+
+``iris`` currently declares the supplied-action Breakout request contract, state and
+computation graph. Neural submodules and checkpoint loading are not implemented, so
+``configs/iris.yaml`` is not an inference-ready deployment.
+
+The ``imagine`` walk in ``mstar/model/iris/graph.py`` has three nodes::
+
+   image_encoder
+       -> rollout_loop: token_loop(world_model) -> image_decoder
+                             ^                         |
+                             +-------- carry ----------+
+
+The encoder takes ``initial_image``. The world model takes the supplied ``actions``
+sequence and the carry signals ``observation_tokens``, ``reward_class`` and
+``ending_class``. Its inner loop routes only the final carry to the decoder. The
+decoder feeds those codes and classes into the next frame and emits ``frames`` as
+``video_frame``, ``reward`` as ``scalar`` and ``ending`` as ``tensor``. Only ``frames``
+counts toward the request's output budget. No decoded RGB is re-encoded between frames.
+
+``rollout_loop`` has the configured ``max_rollout_horizon`` as its ceiling and the
+number of supplied actions as its request cap. ``token_loop`` permits up to 18 calls:
+one 16-token context-prime call when needed, then one action call and 16 observation
+calls. Ordinary frames need 17 calls and the future world submodule must stop the
+inner loop at that boundary. ``schedule.py`` defines this order; context refresh
+primes from the latest carried codes, after each 19 generated frames.
+The YAML's required ``max_seq_len: 340`` describes a single world-model context,
+not a limit of 340 frames or 340 tokens across the whole rollout.
+
+``test/modular/test_iris_graph.py`` checks declarations and Rust graph compilation.
+``test/modular/test_iris_graph_runtime.py`` drives the real Rust runtime with synthetic
+CPU tensors and model-style inner-loop stop signals. It checks input retention, final
+carry routing, frame limits, client modalities and one walk-completion report. These
+tests do not run neural forwards, validate checkpoint output quality, or establish
+asynchronous worker/speculation correctness.
+
 GLM-5.2 / GLM-5.3-Flash (``glm52``, ``glm5_next``)
 --------------------------------------------------
 

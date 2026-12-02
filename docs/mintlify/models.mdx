@@ -159,6 +159,25 @@ mstar serve ripple_65b --config configs/ripple_65b_tp2.yaml --gpus 0,1
 - A guided request's steps inside `cfg_interval` run as a walk of their own, `image_gen_guided2` (`image_gen_guided3` with image guidance), between `image_gen_head` and `image_gen`. A config that places `LLM` per walk (`configs/bagel_*_disaggregated.yaml`) lists all four on the rank that generates images.
 - On a CFG-parallel deployment (`configs/bagel_cfg_parallel*.yaml`) those steps run on the guidance GPUs instead, as the `image_gen_cfg2` walk (`image_gen_cfg3` with image guidance); the other steps run on the main GPU. A config that places `LLM_cfg_text` or `LLM_cfg_img` with `graph_walks` names these walks: `LLM_cfg_text` and `combine_cfg` both, `LLM_cfg_img` only `image_gen_cfg3`.
 
+## IRIS graph contract (development scaffold) {#iris-graph-contract}
+
+`iris` currently declares the supplied-action Breakout request contract, state and computation graph. Neural submodules and checkpoint loading are not implemented, so `configs/iris.yaml` is not an inference-ready deployment.
+
+The `imagine` walk in `mstar/model/iris/graph.py` has three nodes:
+
+```text
+image_encoder
+    -> rollout_loop: token_loop(world_model) -> image_decoder
+                          ^                         |
+                          +-------- carry ----------+
+```
+
+The encoder takes `initial_image`. The world model takes the supplied `actions` sequence and the carry signals `observation_tokens`, `reward_class` and `ending_class`. Its inner loop routes only the final carry to the decoder. The decoder feeds those codes and classes into the next frame and emits `frames` as `video_frame`, `reward` as `scalar` and `ending` as `tensor`. Only `frames` counts toward the request's output budget. No decoded RGB is re-encoded between frames.
+
+`rollout_loop` has the configured `max_rollout_horizon` as its ceiling and the number of supplied actions as its request cap. `token_loop` permits up to 18 calls: one 16-token context-prime call when needed, then one action call and 16 observation calls. Ordinary frames need 17 calls and the future world submodule must stop the inner loop at that boundary. `schedule.py` defines this order; context refresh primes from the latest carried codes, after each 19 generated frames. The YAML's required `max_seq_len: 340` describes a single world-model context, not a limit of 340 frames or 340 tokens across the whole rollout.
+
+`test/modular/test_iris_graph.py` checks declarations and Rust graph compilation. `test/modular/test_iris_graph_runtime.py` drives the real Rust runtime with synthetic CPU tensors and model-style inner-loop stop signals. It checks input retention, final carry routing, frame limits, client modalities and one walk-completion report. These tests do not run neural forwards, validate checkpoint output quality, or establish asynchronous worker/speculation correctness.
+
 ## GLM-5.2 / GLM-5.3-Flash (`glm52`, `glm5_next`) {#glm-5-2-glm-5-3-flash-glm52-glm5-next}
 
 - Sampling defaults come from the checkpoint's `generation_config.json` (temperature 1.0 and top_p 0.95 for both), read from a local checkpoint or the cached Hub snapshot; the conductor never fetches it, and without it the same values apply. A request may set `temperature`, `top_p`, `top_k`, `min_p`, `repetition_penalty`, `penalize_prompt` and `ignore_eos`. `min_p` above 0 is refused, since neither checkpoint defaults one. With MTP drafting, only greedy, unpenalized sampling is served.
