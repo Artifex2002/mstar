@@ -27,6 +27,7 @@ MODEL_REGISTRY: dict[str, tuple[str, str]] = {
     "higgs_audio": ("mstar.model.higgs_audio.higgs_audio_model", "HiggsAudioModel"),
     "iris": ("mstar.model.iris.iris_model", "IRISModel"),
     "iris_split": ("mstar.model.iris.split_model", "IRISSplitModel"),
+    "iris_async": ("mstar.model.iris.async_model", "IRISAsyncModel"),
     "minicpm_o": ("mstar.model.minicpm_o.minicpm_o_model", "MiniCPMOModel"),
     "phi4mm": ("mstar.model.phi4mm.phi4mm_model", "Phi4MMModel"),
     "nemotron_duplex": ("mstar.model.nemotron_duplex.nemotron_duplex_model", "NemotronDuplexModel"),
@@ -137,6 +138,7 @@ HF_MODELS: dict[str, dict] = {
     "higgs_audio": {"model_path_hf": "bosonai/higgs-audio-v3-stt"},
     "iris": {"model_path_hf": "eloialonso/iris"},
     "iris_split": {"model_path_hf": "eloialonso/iris"},
+    "iris_async": {"model_path_hf": "eloialonso/iris"},
     "phi4mm": {"model_path_hf": "microsoft/Phi-4-multimodal-instruct"},
     # NVIDIA NemotronLabs VoiceChat-11B: full-duplex S2S -- Fast-Conformer STT
     # encoder + Nemotron-H hybrid Mamba-2/attn/MLP backbone (9B) + EarTTS

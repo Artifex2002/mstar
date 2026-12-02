@@ -52,6 +52,7 @@ DEFAULT_CONFIGS: dict[str, str] = {
     "fish_s2_pro": "fish_s2_pro.yaml",
     "iris": "iris.yaml",
     "iris_split": "iris_split.yaml",
+    "iris_async": "iris_async.yaml",
     "pi05": "pi05.yaml",
     "vjepa2": "vjepa2.yaml",
     "vjepa2_ac": "vjepa2_ac.yaml",

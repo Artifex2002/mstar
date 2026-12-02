@@ -115,33 +115,35 @@ def execution(monkeypatch, request):
         finally:
             step.end_calls()
 
-    def execute_batch(module, signals, metadata, handles=None, graphs=None, slot=0):
+    def execute_batch(module, signals, metadata, handles=None, graphs=None, slot=0, input_metadata=None):
         from mstar.engine.engine import Engine
 
         handles = handles or list(range(1, len(signals) + 1))
-        rows = [module.prepare_inputs("imagine", meta, {
+        walk = metadata[0].graph_walk
+        rows = [module.prepare_inputs(walk, meta, {
             key: [value.to(device) for value in values] for key, values in inputs.items()
-        }) for inputs, meta in zip(signals, metadata, strict=True)]
-        key = module.cg_key_info("imagine", dict(zip(handles, metadata, strict=True)))
+        }, **({"input_metadata": input_metadata[i]} if input_metadata is not None else {}))
+            for i, (inputs, meta) in enumerate(zip(signals, metadata, strict=True))]
+        key = module.cg_key_info(walk, dict(zip(handles, metadata, strict=True)))
         lease = None
         real_bs = len(rows)
         if graphs is not None:
-            lease = graphs.lease_slot("imagine", real_bs, slot, sum(row.input_seq_len for row in rows), key)
+            lease = graphs.lease_slot(walk, real_bs, slot, sum(row.input_seq_len for row in rows), key)
             assert lease is not None, "required IRIS capture was not available; eager fallback forbidden"
             rows = graphs.pad_inputs(lease, rows)
             handles = graphs.step_ids(lease, handles)
-        step = state_steps(module.declare_step("imagine", handles, rows), module.state_handles, graph_walk="imagine")
-        step.set_ctx(StepContext(tuple(handles[:real_bs]), "imagine", slot, False, slot_lease=lease))
+        step = state_steps(module.declare_step(walk, handles, rows), module.state_handles, graph_walk=walk)
+        step.set_ctx(StepContext(tuple(handles[:real_bs]), walk, slot, False, slot_lease=lease))
         step.ctx.set_padded_rids(handles)
         assert runner.admit(step).outcome.ok
         runner.plan(step)
         engine_inputs = ModelInputsFromEngine(handles, {}, captured=lease is not None, step=step)
         step.begin_calls()
         try:
-            args = module.preprocess("imagine", engine_inputs, rows)
+            args = module.preprocess(walk, engine_inputs, rows)
             with torch.inference_mode(), fp32_precision_scope(node_fp32_precision("test", module)):
                 output = (graphs.run_forward(lease, args) if graphs is not None else
-                          module.forward_batched("imagine", engine_inputs, **args))
+                          module.forward_batched(walk, engine_inputs, **args))
             if graphs is None:
                 step.check_calls()
             runner.commit(step)

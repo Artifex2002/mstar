@@ -1,4 +1,4 @@
-"""Identical native-HTTP workloads for fused iris and iris_split deployments.
+"""Identical native-HTTP workloads for iris, iris_split and iris_async deployments.
 
 Run one arm at a time, with the same GPU and serving settings. This measures the
 real scheduler, graph routing, resource lifecycle and streamed client outputs.
@@ -100,7 +100,7 @@ def measure(url, filename, image, horizon, concurrency, requests, seed):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--url", default="http://127.0.0.1:8100")
-    parser.add_argument("--image", type=Path, required=True, help="The same 64x64 RGB image for both arms")
+    parser.add_argument("--image", type=Path, required=True, help="The same 64x64 RGB image for all arms")
     parser.add_argument("--label", required=True)
     parser.add_argument("--horizon", type=int, default=20)
     parser.add_argument("--concurrency", type=int, nargs="+", default=[1, 2, 4])

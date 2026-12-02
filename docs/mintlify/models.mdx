@@ -24,6 +24,7 @@ Registered model families
 | `dreamerv3` *(Development scaffold)* | Not selected | Frozen DreamerV3 policy integration under development; inference is not implemented yet. |
 | `iris` *(Experimental)* | `eloialonso/iris` (`pretrained_models/Breakout.pt`) | FP32 Breakout rollout with compatible-row batching and capture declarations; CUDA validation pending. |
 | `iris_split` *(Experimental)* | Same pinned Breakout checkpoint as `iris`. | Controlled graph experiment: separately scheduled backbone and prediction heads/samplers; CUDA validation pending. |
+| `iris_async` *(Experimental)* | Same pinned Breakout checkpoint as `iris`. | Controlled graph experiment: independent, streamed image decoding; CUDA validation pending. |
 | `kokoro` | `hexgrad/Kokoro-82M` | TTS (82M, not autoregressive): misaki G2P + PL-BERT prosody + iSTFTNet decoder, 54 bundled voices and voice blends, sentence-chunked streaming, batched across requests. |
 | `voxcpm2` | `openbmb/VoxCPM2` | Tokenizer-free TTS: MiniCPM-4 base and residual LMs emit continuous latent patches through a local flow-matching DiT, decoded by AudioVAE V2 in streamed chunks. Zero-shot, voice design, and cloning from a clip. 48 kHz. |
 | `muse_glimmer` *(Beta)* | `meta-models/Muse-Glimmer-30B` | Meta's 30B dense agentic VLM (text + image in, text out): sliding-window and NoPE global attention layers 3:1, plus a windowed ViT perception encoder. |
@@ -330,6 +331,62 @@ different batches once the extra node exists. Start at concurrency one to isolat
 the boundary, then inspect batch sizes in the phase logs at higher concurrency.
 For eager comparisons, disable `enable_cuda_graphs` in both paired configs;
 do not compare one captured arm with one eager arm.
+
+### IRIS async-decoder experiment (`iris_async`)
+
+The third arm is `configs/iris_async.yaml`. Its settings match `iris.yaml`
+apart from the model name: checkpoint, FP32 operations, seeds/samplers, actions,
+horizon, KV sizing, attention backend, batching/capture and rank-zero placement
+are shared. `IRISAsyncModel` reuses the baseline's neural submodules and state
+declarations. It changes the graph into two independent partitions:
+
+```text
+generation: image_encoder -> world_model token/frame loops
+                                 |             ^
+                                 +-- codes ----+  next-frame context
+                                 |
+                                 +-- completed-frame streams --> image_decoder -> client
+                                                                 decoding partition
+```
+
+The producer feeds codes directly to its next frame, without waiting for pixels.
+It streams `frame_codes`, `frame_reward_class` and `frame_ending_class` only
+on each frame's last token call. The other calls withhold those outputs via
+`StopCheck`. The consumer's `decode_frames` walk takes one aligned item from
+each stream through the engine's `FixedChunkPolicy(1)` buffers. It emits only
+frames/rewards/endings; it has no feedback edge. An empty terminal flush is
+declined in `prepare_inputs` so the worker can finish without decoding an extra
+frame. The runtime owns routing, stream lifetimes and partition completion.
+
+`test_iris_async.py` compares cached official weights against the serial path
+over 20 frames using real state handles and stream buffers. It checks both an
+immediately drained consumer and a full-rollout backlog, preserving queued tensor
+snapshots and final-chunk handling. CPU sampling uses the existing greedy test
+substitute. `test_iris_async_runtime.py` drives the real Rust graph across
+horizons 1, 19 and 20: each frame streams once and the producer finishes without
+executing the decoder. `test_iris_async_cuda.py` requires every declared bucket to capture,
+then checks greedy and seeded stochastic execution with reordered/padded rows,
+two capture slots, context refresh and delayed decoding. Before timing, run it
+on CUDA with the cached checkpoint and require both cases to pass without skips:
+
+```bash
+python -m pytest test/modular/test_iris_async_cuda.py -vv -s --timeout=900
+```
+
+Use the HTTP benchmark above for the third arm too: serve `iris_async` with
+`configs/iris_async.yaml`, server label `iris-async`, client `--label async`
+and a fresh output path. Compare all three arms at matching horizons, concurrency,
+warmup and hardware. Require complete, ordered output and clean shutdown in the
+served run; cancellation and full worker/server integration are not established
+by the neural and buffer tests alone.
+
+Independent partitions remove a dependency; they do not promise concurrent GPU
+kernels or a speedup. On rank zero the stages still share a worker and GPU.
+Additional stream routing, snapshots, buffering and different batch formation
+are part of the treatment. Moving the decoder to another rank is a separate
+hardware experiment. This variant assumes supplied actions: an actor that needs
+decoded pixels to choose the next action would restore that dependency. CUDA and
+end-to-end performance validation remain pending; no speedup is claimed.
 
 ## GLM-5.2 / GLM-5.3-Flash (`glm52`, `glm5_next`) {#glm-5-2-glm-5-3-flash-glm52-glm5-next}
 
