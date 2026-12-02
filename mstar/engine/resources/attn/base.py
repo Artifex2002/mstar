@@ -54,6 +54,7 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 _BACKEND_KV_CONFIG: dict[AttnBackend, type[KVConfig]] = {
+    AttnBackend.TORCH: PagedKVConfig,
     AttnBackend.DENSE: PagedKVConfig,
     AttnBackend.FLASHINFER: PagedKVConfig,
     AttnBackend.FLASHINFER_MLA: PagedKVConfig,
@@ -258,6 +259,17 @@ class AttentionManager(AttentionResource):
             )
         # `shard` lives on the KVConfig base, so this is unchanged for both.
         kv_config.shard(info.head_shards)
+        if backend is AttnBackend.TORCH:
+            from mstar.engine.resources.attn.torch_reference import TorchPagedAttention
+            from mstar.engine.resources.kv.config import KVLayout
+
+            if (kv_config.layout is not KVLayout.NHD or kv_config.context_parallel
+                    or spec.shard_key is not None
+                    or (info.joint_comm_group is not None and info.joint_comm_group.world_size != 1)):
+                raise ValueError("torch attention requires unsharded NHD paged KV without context parallelism")
+            if spec.config.decode_fmha:
+                raise ValueError("torch attention does not support decode_fmha")
+            return TorchPagedAttention(spec.config.kv_cache, info.device)
         if isinstance(kv_config, PagedKVConfig) and kv_config.context_parallel:
             # the backends whose partials' lse base the merge is known to read right
             lse_known = ("auto", "fa2", "fa3")
