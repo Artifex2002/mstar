@@ -20,8 +20,15 @@ actions and seeds. Actual arrays are retained even after comparison failure.
 Each arm also runs concurrency, observed cancellation, cleanup and recovery checks.
 Servers run sequentially on port 8200. Use a separate GPU runtime from another
 running notebook, or wait for it to finish. The ZIP retains per-arm failures and
-does not claim a performance comparison. Split/async GPU and serving qualification
-remain pending until that notebook is run.
+does not claim a performance comparison. Qualification requires each arm's own
+passing GPU and serving results.
+
+The async decoder must declare `decode_frames` for both `capture_graph_walk` and
+`replay_graph_walks`. Changing only the capture walk leaves the inherited
+`imagine` replay alias, creates extra bucket lookup entries and excludes the real
+consumer walk from `can_use_accelerator_graphs`. CPU regressions check both
+declarations and replay eligibility. They do not replace CUDA replay and serving
+qualification; rerun the pinned notebook after a declaration change.
 
 Use [`iris_frame_colab.ipynb`](../../notebooks/iris_frame_colab.ipynb) to qualify
 complete-frame scheduling. It retains the accepted baseline record, regenerates original IRIS
