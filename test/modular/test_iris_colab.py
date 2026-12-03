@@ -35,6 +35,7 @@ def test_idle_requires_conductor_drain_and_matching_kv_pages():
 
 @pytest.mark.parametrize("filename", [
     "iris_baseline_colab.ipynb", "iris_step5_cuda.ipynb", "iris_frame_colab.ipynb", "iris_variants_colab.ipynb",
+    "iris_fourway_benchmark_colab.ipynb",
 ])
 def test_colab_code_cells_parse_and_are_unexecuted(filename):
     path = ROOT / "notebooks" / filename
@@ -72,7 +73,7 @@ def test_junit_acceptance_requires_expected_cases_and_no_skips(tmp_path, filenam
 
 def test_colab_installs_sampler_dependency_and_preflights_before_rust_build():
     for filename in ("iris_baseline_colab.ipynb", "iris_step5_cuda.ipynb",
-                     "iris_frame_colab.ipynb", "iris_variants_colab.ipynb"):
+                     "iris_frame_colab.ipynb", "iris_variants_colab.ipynb", "iris_fourway_benchmark_colab.ipynb"):
         notebook = json.loads((ROOT / "notebooks" / filename).read_text())
         code = "\n".join("".join(cell["source"]) for cell in notebook["cells"] if cell["cell_type"] == "code")
         calls = [node for node in ast.walk(ast.parse(code)) if isinstance(node, ast.Call)

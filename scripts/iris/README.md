@@ -1,5 +1,20 @@
 # IRIS Colab qualification helpers
 
+[`iris_fourway_benchmark_colab.ipynb`](../../notebooks/iris_fourway_benchmark_colab.ipynb)
+compares all four graphs from qualified revision `c02fa41b` in one GPU allocation.
+It pins the existing CUDA environment, checks matched configs and untimed ordered
+serving/cleanup controls, then runs horizons 1/19/20 at concurrency 1/2/4. Two
+fresh-server rounds reverse graph order, with five warmup waves per workload.
+Every measured request must have exactly H frames/rewards/endings. Failed cells
+cannot count as a complete comparison. Separate instrumented servers collect
+worker-phase windows inside the post-warmup workload interval. The ZIP includes
+raw trials, configs, provenance, prior qualification archive hashes and per-arm
+restart ranges; it excludes weights. Run the final cell even after setup failure.
+The default is captured execution; eager is a separate whole-notebook experiment
+selected by `CAPTURE_MODE = False`. Use a fresh runtime, separate from any running
+qualification notebook. Local checks validate the notebook and its failure gates;
+GPU measurements themselves must be collected in Colab.
+
 The accepted baseline evidence is recorded in
 [`iris-t4-baseline-20261203.json`](../../docs/design/iris-t4-baseline-20261203.json):
 source/archive hashes, configuration, environment, passing qualification and

@@ -777,6 +777,14 @@ the ZIP. One failed arm does not suppress the other arm's results. Servers run
 sequentially on port 8200; use a separate GPU runtime from another running notebook.
 This is qualification, not a comparative benchmark. GPU/serving results remain pending.
 
+``notebooks/iris_fourway_benchmark_colab.ipynb`` runs the controlled four-way
+comparison at qualified revision ``c02fa41b``. It checks matched configs and
+untimed serving controls on one GPU allocation, measures horizons 1/19/20 at
+concurrency 1/2/4 with warmup and reversed fresh-server rounds, then collects
+worker phases in separate runs. Raw trials, restart ranges, configs and provenance
+are retained in the downloadable ZIP. Missing or failed cells cannot complete
+the comparison. Captured execution is the default; eager mode is a separate run.
+
 For a controlled HTTP benchmark, first pass CUDA acceptance, then follow
 ``.claude/skills/benchmarking/SKILL.md``: activate the environment, start/stop servers
 through its ``scripts/server.sh``, use the same GPU and transport, and retain logs.
