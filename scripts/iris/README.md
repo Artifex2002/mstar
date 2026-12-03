@@ -6,6 +6,14 @@ pinned Breakout weights, runs reference/capture acceptance, exercises the real
 server and records separate client and worker-phase measurements. Results are
 exported as a ZIP without weights. It targets `iris`, not all graph variants.
 
+The `checkpoint_path=` constructor option selects the verified local `.pt` file
+and is stored privately. It must not hide `Model.checkpoint_path()`, which the
+engine calls at startup for directory-manifest prefix-cache identity. IRIS keeps
+that inherited hook returning `None`: its current declarations have no keyed
+prefix-cache labels and its weights are not a safetensors manifest directory.
+Regression tests exercise this startup call and local-file forwarding for all
+four variants, with and without an explicit checkpoint override.
+
 `reference_trace.py` runs the original IRIS inference modules at revision
 `24326aaaa283c527f42b89b44cfdecf2665a7a16`. It reads the original architecture YAML,
 loads inference state strictly and produces two deterministic CPU input rows over
