@@ -6,9 +6,12 @@ from types import SimpleNamespace
 import pytest
 import torch
 
+from mstar.model.iris.async_model import IRISAsyncModel
 from mstar.model.iris.checkpoint import inference_state, resolve_checkpoint
 from mstar.model.iris.components import WorldNetwork
+from mstar.model.iris.frame_model import IRISFrameModel
 from mstar.model.iris.iris_model import IRISModel
+from mstar.model.iris.split_model import IRISSplitModel
 from mstar.model.iris.submodules import WorldSubmodule
 
 
@@ -86,6 +89,27 @@ def test_concrete_model_dummy_mode_and_cached_factory(monkeypatch):
         model.get_submodule("world_model", autocast_dtype=torch.float16)
     with pytest.raises(ValueError, match="Unknown"):
         model.get_submodule("unknown")
+
+
+@pytest.mark.parametrize("model_cls", [IRISModel, IRISSplitModel, IRISAsyncModel, IRISFrameModel])
+@pytest.mark.parametrize("checkpoint_file", [None, "local-breakout.pt"])
+def test_weight_override_preserves_engine_checkpoint_hook(monkeypatch, model_cls, checkpoint_file):
+    from mstar.model.base import names_checkpoint
+    from mstar.model.iris import checkpoint
+
+    resolved, loaded = [], []
+    sentinel = object()
+    monkeypatch.setattr(checkpoint, "resolve_checkpoint", lambda *args: resolved.append(args) or "validated.pt")
+    monkeypatch.setattr(checkpoint, "load_submodule", lambda *args: loaded.append(args) or sentinel)
+    model = model_cls(checkpoint_path=checkpoint_file)
+    # This is the engine's startup call. The .pt input must not shadow it or
+    # opt IRIS into directory-manifest prefix fingerprinting.
+    assert model.checkpoint_path() is None
+    assert not names_checkpoint(model)
+    assert model.get_submodule("world_model") is sentinel
+    assert model.get_submodule("world_model") is sentinel
+    assert resolved == [(checkpoint_file, model.model_path_hf, model.cache_dir)]
+    assert len(loaded) == 1 and loaded[0][0] == "validated.pt"
 
 
 def test_checkpoint_refuses_corruption_and_unexpected_keys(tmp_path):

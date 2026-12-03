@@ -43,7 +43,9 @@ class IRISModel(Model):
         self.model_path_hf = model_path_hf
         if type(skip_weight_loading) is not bool:
             raise ValueError("skip_weight_loading must be a boolean.")
-        self.checkpoint_path = checkpoint_path
+        # The local .pt override is separate from Model.checkpoint_path(), the
+        # engine's directory-manifest hook for cross-request prefix caching.
+        self._checkpoint_file = checkpoint_path
         self.cache_dir = cache_dir
         self.skip_weight_loading = skip_weight_loading
         self._submodules = {}
@@ -71,7 +73,7 @@ class IRISModel(Model):
 
         key = (node_name, torch.device(device))
         if key not in self._submodules:
-            path = resolve_checkpoint(self.checkpoint_path, self.model_path_hf, self.cache_dir)
+            path = resolve_checkpoint(self._checkpoint_file, self.model_path_hf, self.cache_dir)
             self._submodules[key] = load_submodule(
                 path, self._checkpoint_node_name(node_name), self.config.max_rollout_horizon, device,
                 self.config.max_batch_size, self.config.enable_cuda_graphs,
