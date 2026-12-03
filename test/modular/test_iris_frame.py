@@ -1,5 +1,6 @@
 """Frame-sized scheduling preserves the baseline's token math and state updates."""
 
+from collections import Counter
 from copy import deepcopy
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -50,6 +51,45 @@ def regions(execution, node, capture=False):
             assert not runner.dropped_shapes
         execution.reset_requests()
     return result
+
+
+def audit_region_replays(runners, monkeypatch):
+    """Count actual graph launches and refuse a qualification's eager fallback."""
+    counts = Counter()
+
+    class AuditedGraph:
+        def __init__(self, graph, key):
+            self.graph, self.key = graph, key
+
+        def replay(self):
+            self.graph.replay()
+            counts[self.key] += 1
+
+    def reject_eager(*args, **kwargs):
+        raise AssertionError("IRIS frame qualification forbids piecewise eager fallback")
+
+    for name, runner in runners.items():
+        monkeypatch.setattr(runner, "_run_eager", reject_eager)
+        for key, data in runner._graphs.items():
+            monkeypatch.setattr(data, "graph", AuditedGraph(data.graph, (name, key.bs, key.slot)))
+    return counts
+
+
+def test_replay_audit_forwards_launches_and_rejects_fallback(monkeypatch):
+    from mstar.engine.accelerator_graph_runner import PiecewiseGraphKey
+
+    launched = []
+    graph = SimpleNamespace(replay=lambda: launched.append("real replay"))
+    key = PiecewiseGraphKey(bs=4, seq_len=4, slot=1)
+    data = SimpleNamespace(graph=graph)
+    runner = SimpleNamespace(_graphs={key: data}, _run_eager=lambda: None)
+    counts = audit_region_replays({"action": runner}, monkeypatch)
+    data.graph.replay()
+    data.graph.replay()
+    assert launched == ["real replay", "real replay"]
+    assert counts == {("action", 4, 1): 2}
+    with pytest.raises(AssertionError, match="forbids.*eager fallback"):
+        runner._run_eager()
 
 
 def test_settings_graph_state_and_regions_match_the_token_model():

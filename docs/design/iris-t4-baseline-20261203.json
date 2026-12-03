@@ -1,0 +1,1625 @@
+{
+  "scope": "Accepted baseline iris Breakout workload on one Colab Tesla T4; other graphs are unqualified.",
+  "archive": {
+    "name": "iris-baseline-results-20261203T013357Z-5f973a.zip",
+    "sha256": "2fae8303519ceabe7c61bbbf9904ea0d02b05b57f038881ca8bafab69ad5bb17",
+    "members_sha256": {
+      "benchmark-0-h1.json": "fb36e4d2fd72f73705bb6d897456ae03bbc14d8bab661701914f97448f674052",
+      "benchmark-0-h1.log": "f7ea781c948acf2d28eb4e6a046958b5df8f38517ef355a0bf29e44dac15a761",
+      "benchmark-0-h19.json": "6941e23c1b2777c0783f528c7712df832f40d8419a904e15ca8081e3b813a6a0",
+      "benchmark-0-h19.log": "bd284eb88c976d625412798d1b92cbbfcd2d22fdfe2de39e5d5544dab14d1b42",
+      "benchmark-0-h20.json": "a3b7f67c90f4e078dad0fd922ed228129594003aae9a028aa66f2676df25195c",
+      "benchmark-0-h20.log": "39df69fbf0d5049ddf4af94867af8e04fe0b83e7519c404710caea1ed60e46c5",
+      "benchmark-0-hardware.log": "b3230ab9adfc163fba28ba7723a65e34765ea10dbedb501cd8c887572e848195",
+      "benchmark-0-server.log": "baf24aad418e199cab410c49d044f06582f0cd3717318fd408104e3e867ad1e2",
+      "benchmark-0-start.log": "139da4372e733cb92bc204fe4d6c0c2515cc39070112971f26af84ccc6b29f15",
+      "benchmark-0-stop.log": "2168bc9b0f341f0d1c2496c7b47aff7fbd72f2e57f3086c55e52b1bd4b98d9e8",
+      "benchmark-1-h1.json": "ec1b945b13148cd6584d29bb4218c0e13fca4c84d010970ca805d774b4892618",
+      "benchmark-1-h1.log": "d6c38f74fe458a68bf7efea639e0a642466b85595908fc9f053996a48c101ca0",
+      "benchmark-1-h19.json": "2aa160ee772f8d1735647ea49ee71c35266e194934e6d10067d9a0656f624042",
+      "benchmark-1-h19.log": "352da1898bdad9876737be43fdfe1db469444b4dd21d38446986cd0ddaafc154",
+      "benchmark-1-h20.json": "cc7a0946554765f45d941156a9244dbbe082f2da012594036afd2b59ac203337",
+      "benchmark-1-h20.log": "a0c3883965eaa71f8500484066a36e568ba49dadb17f845c910df2af525a09af",
+      "benchmark-1-hardware.log": "ca4a3b3c15bdeed54d2c5e1d7e8d7882c89277aa635c22242269f9ff12e2c76e",
+      "benchmark-1-server.log": "75acb44824dd7798dd481bd8b83b3211f3e53928b85f9b65725648ba3d6bf500",
+      "benchmark-1-start.log": "ec35359aa292bb4a2da9b6f46a8f77d38993e1693c9bec68efe89b868d1c0957",
+      "benchmark-1-stop.log": "8d0a8c09d70cb17f1b16a5137006e32ad85ef78c7df3fbb404245e6b4b9441a9",
+      "capture-diagnostics.log": "6864a4f2d812e047645bffff53a1c2fd67659d36529a9c8db8ae5626702f3d98",
+      "capture-diagnostics.xml": "ab76d96f2d27375be1093a79a9899b9eebdcfe1b31b3557d50ebba3ad72008ec",
+      "capture-diagnostics/test_controlled_capture_matrix0/diagnostics.json": "e9a7449072440e9f80eda07ea9e98f5fdc10f1dd106a0696c6a654a2b6693c06",
+      "capture-diagnostics/test_controlled_capture_matrix1/diagnostics.json": "db8dc0c921662fb621b920b83939387451210a26168f0b49ff769a3534245127",
+      "checkpoint.log": "b1f44cc4ca2c81a616e854a672678e14a32af6c1173f6a10bcf5e87fb3591988",
+      "cpu-tests.log": "7794ed30920f6aef2eeacd050dcb2a657760cf104753822926fb5113bd6284b1",
+      "cpu.xml": "7adc68d8e0abec6946a2eaaf72424d0f0bed8274fbf5863ff89b59a9569f1603",
+      "cuda-capture.log": "eac4a774e61d77422d60d0b6836b2d877b2e31ce0527dc33d1f447a97024d89b",
+      "cuda-capture.xml": "0d232c0ef38d98fc5369dd9ba402ac7ff251077be8c2b8c9186c98f230dbb698",
+      "environment.json": "6b0b43a09b8bd4424c6bc3c610152574d68b346895fbb482c915c518c20538a5",
+      "environment.log": "dd282b9767d7deb0f4305f97ebad39884e2a03d44c21667ca46cf9383926926f",
+      "gpu-preflight.json": "47666cebfc8e62b17e1441344c10acf3a647046bb2ce4630de12d73e37526abd",
+      "gpu-preflight.log": "69cb61c79677996ddfe0b6583b5712745bd5b957a8dcd2e229c677fc04cbf2cb",
+      "gpu-reference.log": "911a97342a471076e5b4a088a3dafeb186aa642ca89e2c0456ec513b92a80109",
+      "gpu-reference.xml": "843ef7a3c65a085457db6fcb82acf8681bbeea117a72a6b16ca760c4c2d76b5e",
+      "hardware.log": "653868d77e6bd73377d9bd121a62eadd41db892483a193a2909b7cf0c87011e2",
+      "input.png": "0f34311a6aca22b2b44bbdb939dbb91ad40a3e6e7497bde3519be0f0a71efca1",
+      "instrumented-workload.json": "4d6b59418b0199ce7775bae6f91cd9f8d3127be1092d2f070cc36452a97aa714",
+      "packages.log": "832e273e151be1eea15417c0a6c36749dcefa83adf6225b5ea014a1ccb440d5a",
+      "phase-parser.log": "87dfd7be4a0a161936e7bbdb08fd5163d52d53e6ed51652002975aedd01ea9da",
+      "phase-workload.log": "60bdeff66eb3c7093fe8b6ef20c5e3b4cab49e5aa09b5994bbc0610a2e17f0d8",
+      "phases-server.log": "d5fdfd730c0965333cbe32a9457c345d297f65c96ea68ebd555f05aefe7fabf5",
+      "phases-start.log": "0667330ca49ab46a391df8ff7957e5deb2b4b40dcd3a5cd81c81196c8f9c38c6",
+      "phases-stop.log": "15d3a9805dec75d6a34f11795a498eea231602f39726f8388a5e33dedfcd1aa4",
+      "reference-generation.log": "32076cc3e8d9ff72749a8f84e89706c87038cc0509a7198cbfe8648260998283",
+      "reference-trace.json": "33aae2d7febe1d2c8ac69c26d54cc8ec501a7e7a4f2f491ed03a79553105caa8",
+      "reference-trace.npz": "c70f7f83e5151586912a460431f09011ac74dde8144b3fe17c56f90722f36f75",
+      "server-state/iris-colab-benchmark-0-20261203T013357Z-5f973a.cmd": "eeb09ba1745d602b4fdb0e72848633bb4dcbfab80d7a27a7d1e86fec6f46b02b",
+      "server-state/iris-colab-benchmark-0-20261203T013357Z-5f973a.port": "f67f6431ce994d038305bfa80f9057e75a772d87f4dbb81114edc2b962280741",
+      "server-state/iris-colab-benchmark-1-20261203T013357Z-5f973a.cmd": "eeb09ba1745d602b4fdb0e72848633bb4dcbfab80d7a27a7d1e86fec6f46b02b",
+      "server-state/iris-colab-benchmark-1-20261203T013357Z-5f973a.port": "f67f6431ce994d038305bfa80f9057e75a772d87f4dbb81114edc2b962280741",
+      "server-state/iris-colab-phases-20261203T013357Z-5f973a.cmd": "eeb09ba1745d602b4fdb0e72848633bb4dcbfab80d7a27a7d1e86fec6f46b02b",
+      "server-state/iris-colab-phases-20261203T013357Z-5f973a.port": "f67f6431ce994d038305bfa80f9057e75a772d87f4dbb81114edc2b962280741",
+      "server-state/iris-colab-smoke-20261203T013357Z-5f973a.cmd": "eeb09ba1745d602b4fdb0e72848633bb4dcbfab80d7a27a7d1e86fec6f46b02b",
+      "server-state/iris-colab-smoke-20261203T013357Z-5f973a.port": "f67f6431ce994d038305bfa80f9057e75a772d87f4dbb81114edc2b962280741",
+      "serving-checks.json": "5f7c2d7323705b82bfee95cfe7003d94fa9974c4eb7e5aa5d1abde9f158c0f92",
+      "serving-checks.log": "b86e6f5608c62fed93b5fd77a444a3b5c156ed1e1d6fb14b0577d02f580e832f",
+      "serving.yaml": "603adc734f31aec3e74f904657b2429b73adc93ab8baa5bcb30287f212fddba1",
+      "setup.log": "6826adc53635ae98cf5f49d4d0cbcf930c386fca7183b422561f9e45f6658582",
+      "smoke-server.log": "b472facf182d6d897a134cc40b940adbc1a2db13bd07220b88890a0c3bea3f52",
+      "smoke-start.log": "d75dd403659e147e1e85f4cdf92c7248198e96656933ac624b5be3a073827b99",
+      "smoke-stop.log": "1557970cde0a9503d4aa08dbe71fe1ad39a3795a9bb8a5631b7f2213a14e6ab6",
+      "source.log": "543eaac43a56c333991cfbe59d5bba702aa5c6e1bd7fd696d475dbc6becb20ec",
+      "summary.json": "1774a5b48c4519ce0e628ea746a23cda520247e9e6765d604243d5e9f43ce963",
+      "worker-phases.json": "7304197b6328387538ec983a0031e03da01c10ca73c50d1dde3def7024e0a638",
+      "worker-phases.txt": "043d6e53358a5c5f3aa6753848ddaabdac74ac160c337c787dd4d672d31ab89c"
+    }
+  },
+  "summary": {
+    "source_commit": "b9cb16aeceb330ffe3d57cb44d6f8a0a0f06b4e1",
+    "run_id": "20261203T013357Z-5f973a",
+    "gpu_reference": true,
+    "cuda_capture": true,
+    "capture_diagnostics": true,
+    "gpu_preflight": true,
+    "serving": true,
+    "benchmarks": true,
+    "worker_phases": true,
+    "switches": {
+      "serving": true,
+      "benchmarks": true,
+      "phases": true
+    },
+    "horizons": [
+      1,
+      19,
+      20
+    ],
+    "concurrency": [
+      1,
+      2,
+      4
+    ],
+    "repeats": 2,
+    "commands": [
+      {
+        "args": [
+          "nvidia-smi"
+        ],
+        "cwd": "/content/mstar-iris-baseline",
+        "exit": 0,
+        "log": "hardware.log"
+      },
+      {
+        "args": [
+          "git",
+          "clone",
+          "--filter=blob:none",
+          "--no-checkout",
+          "https://github.com/Artifex2002/mstar.git",
+          "/content/mstar-iris-baseline/repo"
+        ],
+        "cwd": "/content/mstar-iris-baseline",
+        "exit": 0,
+        "log": "setup.log"
+      },
+      {
+        "args": [
+          "git",
+          "fetch",
+          "origin",
+          "b9cb16aeceb330ffe3d57cb44d6f8a0a0f06b4e1"
+        ],
+        "cwd": "/content/mstar-iris-baseline/repo",
+        "exit": 0,
+        "log": "setup.log"
+      },
+      {
+        "args": [
+          "git",
+          "checkout",
+          "--detach",
+          "b9cb16aeceb330ffe3d57cb44d6f8a0a0f06b4e1"
+        ],
+        "cwd": "/content/mstar-iris-baseline/repo",
+        "exit": 0,
+        "log": "setup.log"
+      },
+      {
+        "args": [
+          "git",
+          "diff",
+          "--exit-code"
+        ],
+        "cwd": "/content/mstar-iris-baseline/repo",
+        "exit": 0,
+        "log": "source.log"
+      },
+      {
+        "args": [
+          "git",
+          "status",
+          "--short"
+        ],
+        "cwd": "/content/mstar-iris-baseline/repo",
+        "exit": 0,
+        "log": "source.log"
+      },
+      {
+        "args": [
+          "/usr/bin/python3",
+          "-m",
+          "pip",
+          "install",
+          "-q",
+          "uv"
+        ],
+        "cwd": "/content/mstar-iris-baseline",
+        "exit": 0,
+        "log": "setup.log"
+      },
+      {
+        "args": [
+          "/usr/local/bin/uv",
+          "venv",
+          "--seed",
+          "--python",
+          "3.12",
+          "/content/mstar-iris-baseline/venv"
+        ],
+        "cwd": "/content/mstar-iris-baseline",
+        "exit": 0,
+        "log": "setup.log"
+      },
+      {
+        "args": [
+          "/usr/local/bin/uv",
+          "pip",
+          "install",
+          "--python",
+          "/content/mstar-iris-baseline/venv/bin/python",
+          "torch==2.10.0",
+          "torchvision==0.25.0",
+          "torchaudio==2.10.0",
+          "--index-url",
+          "https://download.pytorch.org/whl/cu128"
+        ],
+        "cwd": "/content/mstar-iris-baseline",
+        "exit": 0,
+        "log": "setup.log"
+      },
+      {
+        "args": [
+          "/usr/local/bin/uv",
+          "pip",
+          "install",
+          "--python",
+          "/content/mstar-iris-baseline/venv/bin/python",
+          "pytest>=9.0.3",
+          "pytest-timeout",
+          "pytest-xdist",
+          "numpy",
+          "PyYAML",
+          "msgpack",
+          "requests",
+          "pyzmq",
+          "fastapi",
+          "starlette>=1.3.1",
+          "h11>=0.16.0",
+          "uvicorn",
+          "python-multipart>=0.0.31",
+          "huggingface-hub",
+          "prometheus-client",
+          "maturin",
+          "soundfile",
+          "pillow",
+          "safetensors",
+          "einops",
+          "packaging",
+          "httpx",
+          "psutil",
+          "ninja",
+          "websockets",
+          "flashinfer-python==0.6.14",
+          "torch==2.10.0",
+          "torchvision==0.25.0",
+          "torchaudio==2.10.0"
+        ],
+        "cwd": "/content/mstar-iris-baseline",
+        "exit": 0,
+        "log": "setup.log"
+      },
+      {
+        "args": [
+          "apt-get",
+          "update",
+          "-qq"
+        ],
+        "cwd": "/content/mstar-iris-baseline",
+        "exit": 0,
+        "log": "setup.log"
+      },
+      {
+        "args": [
+          "apt-get",
+          "install",
+          "-y",
+          "-qq",
+          "build-essential",
+          "pkg-config",
+          "cmake",
+          "libssl-dev",
+          "libzmq3-dev",
+          "iproute2",
+          "curl",
+          "procps",
+          "util-linux"
+        ],
+        "cwd": "/content/mstar-iris-baseline",
+        "exit": 0,
+        "log": "setup.log"
+      },
+      {
+        "args": [
+          "/content/mstar-iris-baseline/venv/bin/python",
+          "-m",
+          "pip",
+          "freeze"
+        ],
+        "cwd": "/content/mstar-iris-baseline",
+        "exit": 0,
+        "log": "packages.log"
+      },
+      {
+        "args": [
+          "/content/mstar-iris-baseline/venv/bin/python",
+          "-c",
+          "\nimport json, platform, sys, torch, triton, flashinfer\nfrom pathlib import Path\nassert torch.__version__.startswith(\"2.10.0+cu128\"), \"The pinned PyTorch CUDA build changed.\"\nassert torch.cuda.is_available(), \"Select a GPU runtime: the isolated interpreter cannot see CUDA.\"\ndata = {\"python\": sys.version, \"platform\": platform.platform(), \"torch\": torch.__version__,\n        \"cuda\": torch.version.cuda, \"triton\": triton.__version__,\n        \"flashinfer\": flashinfer.__version__, \"gpu\": torch.cuda.get_device_name(0),\n        \"capability\": torch.cuda.get_device_capability(0),\n        \"vram_bytes\": torch.cuda.get_device_properties(0).total_memory}\nPath(sys.argv[1]).write_text(json.dumps(data, indent=2))\nprint(json.dumps(data, indent=2))\n",
+          "/content/mstar-iris-baseline/reports/20261203T013357Z-5f973a/environment.json"
+        ],
+        "cwd": "/content/mstar-iris-baseline/repo",
+        "exit": 0,
+        "log": "environment.log"
+      },
+      {
+        "args": [
+          "/content/mstar-iris-baseline/venv/bin/python",
+          "-c",
+          "\nimport json, sys, torch, triton, flashinfer\nfrom pathlib import Path\nfrom mstar.engine.resources.sampler.utils import sample_tokens, sample_accelerator_graphable_gpu\nassert torch.cuda.is_available(), \"GPU sampling preflight requires CUDA\"\ncases = []\nwith torch.inference_mode():\n    for vocab in (2, 3, 512):\n        for rows in (1, 4):\n            logits = torch.arange(vocab, device=\"cuda\", dtype=torch.float32).div(vocab).repeat(rows, 1)\n            seed = torch.arange(rows, device=\"cuda\", dtype=torch.int64) + 17\n            offset = torch.zeros(rows, device=\"cuda\", dtype=torch.int64)\n            top_k = torch.zeros(rows, device=\"cuda\", dtype=torch.int32)\n            top_p = torch.ones(rows, device=\"cuda\", dtype=torch.float32)\n            for greedy in (True, False):\n                temperature = torch.full((rows,), 0.0 if greedy else 1.0, device=\"cuda\")\n                eager = sample_tokens(logits, temperature, top_k, top_p, seed=seed, rand_offset=offset,\n                                      any_greedy=greedy, top_k_zero_count=rows)\n                graphable = sample_accelerator_graphable_gpu(logits, temperature, top_k, top_p, seed, offset)\n                torch.testing.assert_close(eager, graphable, rtol=0, atol=0)\n                assert eager.shape == (rows,) and eager.dtype == torch.int64\n                assert bool(((eager >= 0) & (eager < vocab)).all())\n                if greedy:\n                    torch.testing.assert_close(eager, logits.argmax(-1), rtol=0, atol=0)\n                cases.append({\"vocab\": vocab, \"rows\": rows, \"greedy\": greedy})\ntorch.cuda.synchronize()\nreport = {\"passed\": True, \"cases\": cases, \"torch\": torch.__version__, \"flashinfer\": flashinfer.__version__}\nPath(sys.argv[1]).write_text(json.dumps(report, indent=2))\nprint(json.dumps(report, indent=2))\n",
+          "/content/mstar-iris-baseline/reports/20261203T013357Z-5f973a/gpu-preflight.json"
+        ],
+        "cwd": "/content/mstar-iris-baseline/repo",
+        "exit": 0,
+        "log": "gpu-preflight.log"
+      },
+      {
+        "args": [
+          "sh",
+          "/content/mstar-iris-baseline/rustup.sh",
+          "-y",
+          "--profile",
+          "minimal",
+          "--default-toolchain",
+          "stable"
+        ],
+        "cwd": "/content/mstar-iris-baseline",
+        "exit": 0,
+        "log": "setup.log"
+      },
+      {
+        "args": [
+          "rustc",
+          "--version"
+        ],
+        "cwd": "/content/mstar-iris-baseline",
+        "exit": 0,
+        "log": "environment.log"
+      },
+      {
+        "args": [
+          "/content/mstar-iris-baseline/venv/bin/maturin",
+          "develop",
+          "--release",
+          "-m",
+          "rust/Cargo.toml"
+        ],
+        "cwd": "/content/mstar-iris-baseline/repo",
+        "exit": 0,
+        "log": "setup.log"
+      },
+      {
+        "args": [
+          "cargo",
+          "build",
+          "--release",
+          "--manifest-path",
+          "rust/server/Cargo.toml"
+        ],
+        "cwd": "/content/mstar-iris-baseline/repo",
+        "exit": 0,
+        "log": "setup.log"
+      },
+      {
+        "args": [
+          "/content/mstar-iris-baseline/venv/bin/python",
+          "-c",
+          "import triton; \nimport shutil\nfrom pathlib import Path\nfrom mstar.model.iris.checkpoint import resolve_checkpoint\nsource = resolve_checkpoint()\ntarget = Path(\".ci-results/iris/Breakout.pt\")\ntarget.parent.mkdir(parents=True, exist_ok=True)\nif source.resolve() != target.resolve():\n    shutil.copyfile(source, target)\nprint(\"Verified checkpoint:\", resolve_checkpoint(target))\n"
+        ],
+        "cwd": "/content/mstar-iris-baseline/repo",
+        "exit": 0,
+        "log": "checkpoint.log"
+      },
+      {
+        "args": [
+          "git",
+          "clone",
+          "--filter=blob:none",
+          "--no-checkout",
+          "https://github.com/eloialonso/iris.git",
+          "/content/mstar-iris-baseline/original-iris"
+        ],
+        "cwd": "/content/mstar-iris-baseline",
+        "exit": 0,
+        "log": "setup.log"
+      },
+      {
+        "args": [
+          "git",
+          "fetch",
+          "origin",
+          "24326aaaa283c527f42b89b44cfdecf2665a7a16"
+        ],
+        "cwd": "/content/mstar-iris-baseline/original-iris",
+        "exit": 0,
+        "log": "setup.log"
+      },
+      {
+        "args": [
+          "git",
+          "checkout",
+          "--detach",
+          "24326aaaa283c527f42b89b44cfdecf2665a7a16"
+        ],
+        "cwd": "/content/mstar-iris-baseline/original-iris",
+        "exit": 0,
+        "log": "setup.log"
+      },
+      {
+        "args": [
+          "/content/mstar-iris-baseline/venv/bin/python",
+          "scripts/iris/reference_trace.py",
+          "--reference-repo",
+          "/content/mstar-iris-baseline/original-iris",
+          "--checkpoint",
+          "/content/mstar-iris-baseline/repo/.ci-results/iris/Breakout.pt",
+          "--output",
+          "/content/mstar-iris-baseline/repo/.ci-results/iris/reference-trace.npz"
+        ],
+        "cwd": "/content/mstar-iris-baseline/repo",
+        "exit": 0,
+        "log": "reference-generation.log"
+      },
+      {
+        "args": [
+          "/content/mstar-iris-baseline/venv/bin/python",
+          "-c",
+          "\nimport sys, numpy as np\nfrom PIL import Image\nwith np.load(\".ci-results/iris/reference-trace.npz\") as trace:\n    pixels = (trace[\"initial/observations\"][0].transpose(1, 2, 0) * 255).astype(\"uint8\")\nImage.fromarray(pixels).save(sys.argv[1])\n",
+          "/content/mstar-iris-baseline/reports/20261203T013357Z-5f973a/input.png"
+        ],
+        "cwd": "/content/mstar-iris-baseline/repo",
+        "exit": 0,
+        "log": "setup.log"
+      },
+      {
+        "args": [
+          "/content/mstar-iris-baseline/venv/bin/python",
+          "-c",
+          "import triton, pytest, sys; sys.exit(pytest.main(sys.argv[1:]))",
+          "test/modular/test_iris_model.py",
+          "test/modular/test_iris_submodules.py",
+          "test/modular/test_iris_schedule.py",
+          "test/modular/test_iris_batching.py",
+          "test/modular/test_torch_static_attention.py",
+          "test/modular/test_torch_reference_attention.py",
+          "test/modular/test_iris_execution.py::test_capture_helper_keeps_attention_buffers_mutable_during_replay",
+          "test/modular/test_iris_execution.py::test_capture_helper_registers_real_sampler_rows_after_warmup",
+          "test/modular/test_iris_capture_diagnostics.py::test_diagnostic_report_records_first_failure_and_raw_tensors",
+          "test/modular/test_iris_capture_diagnostics.py::test_diagnostic_tolerances_keep_token_ids_exact",
+          "test/modular/test_iris_capture_diagnostics.py::test_eager_matrix_keeps_inputs_and_positions_aligned",
+          "-q",
+          "--timeout=120",
+          "--junitxml=/content/mstar-iris-baseline/reports/20261203T013357Z-5f973a/cpu.xml"
+        ],
+        "cwd": "/content/mstar-iris-baseline/repo",
+        "exit": 0,
+        "log": "cpu-tests.log"
+      },
+      {
+        "args": [
+          "/content/mstar-iris-baseline/venv/bin/python",
+          "-c",
+          "import triton, pytest, sys; sys.exit(pytest.main(sys.argv[1:]))",
+          "test/modular/test_iris_execution.py::test_official_weights_match_reference_tokenization_and_all_world_calls",
+          "-k",
+          "cuda",
+          "-vv",
+          "-s",
+          "--timeout=900",
+          "--junitxml=/content/mstar-iris-baseline/reports/20261203T013357Z-5f973a/gpu-reference.xml"
+        ],
+        "cwd": "/content/mstar-iris-baseline/repo",
+        "exit": 0,
+        "log": "gpu-reference.log"
+      },
+      {
+        "args": [
+          "/content/mstar-iris-baseline/venv/bin/python",
+          "-c",
+          "import triton, pytest, sys; sys.exit(pytest.main(sys.argv[1:]))",
+          "test/modular/test_iris_cuda_graphs.py",
+          "-vv",
+          "-s",
+          "--timeout=900",
+          "--junitxml=/content/mstar-iris-baseline/reports/20261203T013357Z-5f973a/cuda-capture.xml"
+        ],
+        "cwd": "/content/mstar-iris-baseline/repo",
+        "exit": 0,
+        "log": "cuda-capture.log"
+      },
+      {
+        "args": [
+          "/content/mstar-iris-baseline/venv/bin/python",
+          "-c",
+          "import triton, pytest, sys; sys.exit(pytest.main(sys.argv[1:]))",
+          "test/modular/test_iris_capture_diagnostics.py::test_controlled_capture_matrix",
+          "-vv",
+          "-s",
+          "--timeout=900",
+          "--basetemp=/content/mstar-iris-baseline/reports/20261203T013357Z-5f973a/capture-diagnostics",
+          "--junitxml=/content/mstar-iris-baseline/reports/20261203T013357Z-5f973a/capture-diagnostics.xml"
+        ],
+        "cwd": "/content/mstar-iris-baseline/repo",
+        "exit": 0,
+        "log": "capture-diagnostics.log"
+      },
+      {
+        "args": [
+          "/content/mstar-iris-baseline/venv/bin/python",
+          "-c",
+          "\nimport sys, yaml\nfrom pathlib import Path\nconfig = yaml.safe_load(Path(\"configs/iris.yaml\").read_text())\nconfig[\"model_kwargs\"][\"checkpoint_path\"] = str(Path(\".ci-results/iris/Breakout.pt\").resolve())\nPath(sys.argv[1]).write_text(yaml.safe_dump(config, sort_keys=False))\n",
+          "/content/mstar-iris-baseline/reports/20261203T013357Z-5f973a/serving.yaml"
+        ],
+        "cwd": "/content/mstar-iris-baseline/repo",
+        "exit": 0,
+        "log": "setup.log"
+      },
+      {
+        "args": [
+          "bash",
+          "/content/mstar-iris-baseline/repo/.claude/skills/benchmarking/scripts/server.sh",
+          "start",
+          "iris-colab-smoke-20261203T013357Z-5f973a",
+          "8100",
+          "--timeout",
+          "900",
+          "--log",
+          "/content/mstar-iris-baseline/reports/20261203T013357Z-5f973a/smoke-server.log",
+          "--",
+          "/content/mstar-iris-baseline/venv/bin/python",
+          "-m",
+          "mstar.cli.main",
+          "serve",
+          "iris",
+          "--config",
+          "/content/mstar-iris-baseline/reports/20261203T013357Z-5f973a/serving.yaml",
+          "--gpus",
+          "0",
+          "--port",
+          "8100",
+          "--host",
+          "127.0.0.1",
+          "--enable-metrics",
+          "--tensor-comm-protocol",
+          "SHM",
+          "--rust-frontend-bin",
+          "/content/mstar-iris-baseline/repo/rust/server/target/release/mstar-server"
+        ],
+        "cwd": "/content/mstar-iris-baseline/repo",
+        "exit": 0,
+        "log": "smoke-start.log"
+      },
+      {
+        "args": [
+          "/content/mstar-iris-baseline/venv/bin/python",
+          "scripts/iris/server_checks.py",
+          "--image",
+          "/content/mstar-iris-baseline/reports/20261203T013357Z-5f973a/input.png",
+          "--output",
+          "/content/mstar-iris-baseline/reports/20261203T013357Z-5f973a/serving-checks.json"
+        ],
+        "cwd": "/content/mstar-iris-baseline/repo",
+        "exit": 0,
+        "log": "serving-checks.log"
+      },
+      {
+        "args": [
+          "bash",
+          "/content/mstar-iris-baseline/repo/.claude/skills/benchmarking/scripts/server.sh",
+          "stop",
+          "iris-colab-smoke-20261203T013357Z-5f973a"
+        ],
+        "cwd": "/content/mstar-iris-baseline/repo",
+        "exit": 0,
+        "log": "smoke-stop.log"
+      },
+      {
+        "args": [
+          "bash",
+          "/content/mstar-iris-baseline/repo/.claude/skills/benchmarking/scripts/server.sh",
+          "start",
+          "iris-colab-benchmark-0-20261203T013357Z-5f973a",
+          "8100",
+          "--timeout",
+          "900",
+          "--log",
+          "/content/mstar-iris-baseline/reports/20261203T013357Z-5f973a/benchmark-0-server.log",
+          "--",
+          "/content/mstar-iris-baseline/venv/bin/python",
+          "-m",
+          "mstar.cli.main",
+          "serve",
+          "iris",
+          "--config",
+          "/content/mstar-iris-baseline/reports/20261203T013357Z-5f973a/serving.yaml",
+          "--gpus",
+          "0",
+          "--port",
+          "8100",
+          "--host",
+          "127.0.0.1",
+          "--enable-metrics",
+          "--tensor-comm-protocol",
+          "SHM",
+          "--rust-frontend-bin",
+          "/content/mstar-iris-baseline/repo/rust/server/target/release/mstar-server"
+        ],
+        "cwd": "/content/mstar-iris-baseline/repo",
+        "exit": 0,
+        "log": "benchmark-0-start.log"
+      },
+      {
+        "args": [
+          "nvidia-smi"
+        ],
+        "cwd": "/content/mstar-iris-baseline",
+        "exit": 0,
+        "log": "benchmark-0-hardware.log"
+      },
+      {
+        "args": [
+          "/content/mstar-iris-baseline/venv/bin/python",
+          "-m",
+          "benchmark.iris_graphs",
+          "--image",
+          "/content/mstar-iris-baseline/reports/20261203T013357Z-5f973a/input.png",
+          "--label",
+          "fused",
+          "--horizon",
+          "1",
+          "--concurrency",
+          "1",
+          "2",
+          "4",
+          "--requests",
+          "20",
+          "--warmup-waves",
+          "5",
+          "--output",
+          "/content/mstar-iris-baseline/reports/20261203T013357Z-5f973a/benchmark-0-h1.json"
+        ],
+        "cwd": "/content/mstar-iris-baseline/repo",
+        "exit": 0,
+        "log": "benchmark-0-h1.log"
+      },
+      {
+        "args": [
+          "/content/mstar-iris-baseline/venv/bin/python",
+          "-m",
+          "benchmark.iris_graphs",
+          "--image",
+          "/content/mstar-iris-baseline/reports/20261203T013357Z-5f973a/input.png",
+          "--label",
+          "fused",
+          "--horizon",
+          "19",
+          "--concurrency",
+          "1",
+          "2",
+          "4",
+          "--requests",
+          "20",
+          "--warmup-waves",
+          "5",
+          "--output",
+          "/content/mstar-iris-baseline/reports/20261203T013357Z-5f973a/benchmark-0-h19.json"
+        ],
+        "cwd": "/content/mstar-iris-baseline/repo",
+        "exit": 0,
+        "log": "benchmark-0-h19.log"
+      },
+      {
+        "args": [
+          "/content/mstar-iris-baseline/venv/bin/python",
+          "-m",
+          "benchmark.iris_graphs",
+          "--image",
+          "/content/mstar-iris-baseline/reports/20261203T013357Z-5f973a/input.png",
+          "--label",
+          "fused",
+          "--horizon",
+          "20",
+          "--concurrency",
+          "1",
+          "2",
+          "4",
+          "--requests",
+          "20",
+          "--warmup-waves",
+          "5",
+          "--output",
+          "/content/mstar-iris-baseline/reports/20261203T013357Z-5f973a/benchmark-0-h20.json"
+        ],
+        "cwd": "/content/mstar-iris-baseline/repo",
+        "exit": 0,
+        "log": "benchmark-0-h20.log"
+      },
+      {
+        "args": [
+          "bash",
+          "/content/mstar-iris-baseline/repo/.claude/skills/benchmarking/scripts/server.sh",
+          "stop",
+          "iris-colab-benchmark-0-20261203T013357Z-5f973a"
+        ],
+        "cwd": "/content/mstar-iris-baseline/repo",
+        "exit": 0,
+        "log": "benchmark-0-stop.log"
+      },
+      {
+        "args": [
+          "bash",
+          "/content/mstar-iris-baseline/repo/.claude/skills/benchmarking/scripts/server.sh",
+          "start",
+          "iris-colab-benchmark-1-20261203T013357Z-5f973a",
+          "8100",
+          "--timeout",
+          "900",
+          "--log",
+          "/content/mstar-iris-baseline/reports/20261203T013357Z-5f973a/benchmark-1-server.log",
+          "--",
+          "/content/mstar-iris-baseline/venv/bin/python",
+          "-m",
+          "mstar.cli.main",
+          "serve",
+          "iris",
+          "--config",
+          "/content/mstar-iris-baseline/reports/20261203T013357Z-5f973a/serving.yaml",
+          "--gpus",
+          "0",
+          "--port",
+          "8100",
+          "--host",
+          "127.0.0.1",
+          "--enable-metrics",
+          "--tensor-comm-protocol",
+          "SHM",
+          "--rust-frontend-bin",
+          "/content/mstar-iris-baseline/repo/rust/server/target/release/mstar-server"
+        ],
+        "cwd": "/content/mstar-iris-baseline/repo",
+        "exit": 0,
+        "log": "benchmark-1-start.log"
+      },
+      {
+        "args": [
+          "nvidia-smi"
+        ],
+        "cwd": "/content/mstar-iris-baseline",
+        "exit": 0,
+        "log": "benchmark-1-hardware.log"
+      },
+      {
+        "args": [
+          "/content/mstar-iris-baseline/venv/bin/python",
+          "-m",
+          "benchmark.iris_graphs",
+          "--image",
+          "/content/mstar-iris-baseline/reports/20261203T013357Z-5f973a/input.png",
+          "--label",
+          "fused",
+          "--horizon",
+          "1",
+          "--concurrency",
+          "1",
+          "2",
+          "4",
+          "--requests",
+          "20",
+          "--warmup-waves",
+          "5",
+          "--output",
+          "/content/mstar-iris-baseline/reports/20261203T013357Z-5f973a/benchmark-1-h1.json"
+        ],
+        "cwd": "/content/mstar-iris-baseline/repo",
+        "exit": 0,
+        "log": "benchmark-1-h1.log"
+      },
+      {
+        "args": [
+          "/content/mstar-iris-baseline/venv/bin/python",
+          "-m",
+          "benchmark.iris_graphs",
+          "--image",
+          "/content/mstar-iris-baseline/reports/20261203T013357Z-5f973a/input.png",
+          "--label",
+          "fused",
+          "--horizon",
+          "19",
+          "--concurrency",
+          "1",
+          "2",
+          "4",
+          "--requests",
+          "20",
+          "--warmup-waves",
+          "5",
+          "--output",
+          "/content/mstar-iris-baseline/reports/20261203T013357Z-5f973a/benchmark-1-h19.json"
+        ],
+        "cwd": "/content/mstar-iris-baseline/repo",
+        "exit": 0,
+        "log": "benchmark-1-h19.log"
+      },
+      {
+        "args": [
+          "/content/mstar-iris-baseline/venv/bin/python",
+          "-m",
+          "benchmark.iris_graphs",
+          "--image",
+          "/content/mstar-iris-baseline/reports/20261203T013357Z-5f973a/input.png",
+          "--label",
+          "fused",
+          "--horizon",
+          "20",
+          "--concurrency",
+          "1",
+          "2",
+          "4",
+          "--requests",
+          "20",
+          "--warmup-waves",
+          "5",
+          "--output",
+          "/content/mstar-iris-baseline/reports/20261203T013357Z-5f973a/benchmark-1-h20.json"
+        ],
+        "cwd": "/content/mstar-iris-baseline/repo",
+        "exit": 0,
+        "log": "benchmark-1-h20.log"
+      },
+      {
+        "args": [
+          "bash",
+          "/content/mstar-iris-baseline/repo/.claude/skills/benchmarking/scripts/server.sh",
+          "stop",
+          "iris-colab-benchmark-1-20261203T013357Z-5f973a"
+        ],
+        "cwd": "/content/mstar-iris-baseline/repo",
+        "exit": 0,
+        "log": "benchmark-1-stop.log"
+      },
+      {
+        "args": [
+          "bash",
+          "/content/mstar-iris-baseline/repo/.claude/skills/benchmarking/scripts/server.sh",
+          "start",
+          "iris-colab-phases-20261203T013357Z-5f973a",
+          "8100",
+          "--timeout",
+          "900",
+          "--log",
+          "/content/mstar-iris-baseline/reports/20261203T013357Z-5f973a/phases-server.log",
+          "--",
+          "/content/mstar-iris-baseline/venv/bin/python",
+          "-m",
+          "mstar.cli.main",
+          "serve",
+          "iris",
+          "--config",
+          "/content/mstar-iris-baseline/reports/20261203T013357Z-5f973a/serving.yaml",
+          "--gpus",
+          "0",
+          "--port",
+          "8100",
+          "--host",
+          "127.0.0.1",
+          "--enable-metrics",
+          "--tensor-comm-protocol",
+          "SHM",
+          "--rust-frontend-bin",
+          "/content/mstar-iris-baseline/repo/rust/server/target/release/mstar-server"
+        ],
+        "cwd": "/content/mstar-iris-baseline/repo",
+        "exit": 0,
+        "log": "phases-start.log"
+      },
+      {
+        "args": [
+          "/content/mstar-iris-baseline/venv/bin/python",
+          "-m",
+          "benchmark.iris_graphs",
+          "--image",
+          "/content/mstar-iris-baseline/reports/20261203T013357Z-5f973a/input.png",
+          "--label",
+          "fused-instrumented",
+          "--horizon",
+          "20",
+          "--concurrency",
+          "4",
+          "--requests",
+          "40",
+          "--warmup-waves",
+          "5",
+          "--output",
+          "/content/mstar-iris-baseline/reports/20261203T013357Z-5f973a/instrumented-workload.json"
+        ],
+        "cwd": "/content/mstar-iris-baseline/repo",
+        "exit": 0,
+        "log": "phase-workload.log"
+      },
+      {
+        "args": [
+          "bash",
+          "/content/mstar-iris-baseline/repo/.claude/skills/benchmarking/scripts/server.sh",
+          "stop",
+          "iris-colab-phases-20261203T013357Z-5f973a"
+        ],
+        "cwd": "/content/mstar-iris-baseline/repo",
+        "exit": 0,
+        "log": "phases-stop.log"
+      },
+      {
+        "args": [
+          "/content/mstar-iris-baseline/venv/bin/python",
+          "-c",
+          "\nimport json, sys\nfrom dataclasses import asdict\nfrom pathlib import Path\nfrom benchmark.worker_phases.phases import parse_log, segment, render\nrecords = parse_log(Path(sys.argv[1]).read_text())\nsegments = segment(records, skip_warmup=3, min_records=3)\nassert records and segments, \"No usable worker-phase records; phase measurement is incomplete.\"\nPath(sys.argv[2]).write_text(render(segments))\nPath(sys.argv[3]).write_text(json.dumps({\"records\": len(records), \"segments\": [asdict(s) for s in segments]}, indent=2))\nprint(render(segments))\n",
+          "/content/mstar-iris-baseline/reports/20261203T013357Z-5f973a/phases-server.log",
+          "/content/mstar-iris-baseline/reports/20261203T013357Z-5f973a/worker-phases.txt",
+          "/content/mstar-iris-baseline/reports/20261203T013357Z-5f973a/worker-phases.json"
+        ],
+        "cwd": "/content/mstar-iris-baseline/repo",
+        "exit": 0,
+        "log": "phase-parser.log"
+      }
+    ],
+    "cpu_prerequisites": true,
+    "shutdowns": [
+      {
+        "name": "iris-colab-smoke-20261203T013357Z-5f973a",
+        "exit": 0,
+        "graceful": true
+      },
+      {
+        "name": "iris-colab-benchmark-0-20261203T013357Z-5f973a",
+        "exit": 0,
+        "graceful": true
+      },
+      {
+        "name": "iris-colab-benchmark-1-20261203T013357Z-5f973a",
+        "exit": 0,
+        "graceful": true
+      },
+      {
+        "name": "iris-colab-phases-20261203T013357Z-5f973a",
+        "exit": 0,
+        "graceful": true
+      }
+    ],
+    "baseline_checklist": {
+      "gpu_reference_parity": true,
+      "cuda_capture_acceptance": true,
+      "rust_serving_and_cancellation": true,
+      "baseline_client_and_worker_measurements": true
+    },
+    "all_checks_passed": true
+  },
+  "environment": {
+    "python": "3.12.3 (main, Aug 31 2026, 10:18:26) [GCC 13.3.0]",
+    "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+    "torch": "2.10.0+cu128",
+    "cuda": "12.8",
+    "triton": "3.6.0",
+    "flashinfer": "0.6.14",
+    "gpu": "Tesla T4",
+    "capability": [
+      7,
+      5
+    ],
+    "vram_bytes": 15637086208
+  },
+  "junit": {
+    "cpu.xml": {
+      "passed": 115,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "gpu-reference.xml": {
+      "passed": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "cuda-capture.xml": {
+      "passed": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "capture-diagnostics.xml": {
+      "passed": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "checkpoint": {
+    "reference_revision": "24326aaaa283c527f42b89b44cfdecf2665a7a16",
+    "trace_metadata": {
+      "reference_commit": "24326aaaa283c527f42b89b44cfdecf2665a7a16",
+      "checkpoint_sha256": "169e3669b7d1901990b4ebce35ff8f3355610fae393e6a587fd62c40faf790f4",
+      "trace_sha256": "c70f7f83e5151586912a460431f09011ac74dde8144b3fe17c56f90722f36f75",
+      "rows": 2,
+      "frames": 20,
+      "world_calls_per_row": 342,
+      "device": "cpu",
+      "sampling": "greedy fixture; GPU comparisons teacher-force its tokens",
+      "torch": "2.10.0+cu128"
+    }
+  },
+  "config_yaml": "model: iris\nmax_seq_len: 340\nmodel_kwargs:\n  game: Breakout\n  max_rollout_horizon: 20\n  max_batch_size: 4\n  enable_cuda_graphs: true\n  checkpoint_path: /content/mstar-iris-baseline/repo/.ci-results/iris/Breakout.pt\nnode_groups:\n- node_names:\n  - image_encoder\n  - world_model\n  - image_decoder\n  ranks:\n  - 0\nresources:\n  world_attn:\n    backend: torch_static\n  encoder_attn:\n    backend: torch_static\n  decoder_attn:\n    backend: torch_static\n  world_kv:\n    page_size: 16\n    max_num_pages: 128\n",
+  "sampling_preflight": {
+    "passed": true,
+    "cases": [
+      {
+        "vocab": 2,
+        "rows": 1,
+        "greedy": true
+      },
+      {
+        "vocab": 2,
+        "rows": 1,
+        "greedy": false
+      },
+      {
+        "vocab": 2,
+        "rows": 4,
+        "greedy": true
+      },
+      {
+        "vocab": 2,
+        "rows": 4,
+        "greedy": false
+      },
+      {
+        "vocab": 3,
+        "rows": 1,
+        "greedy": true
+      },
+      {
+        "vocab": 3,
+        "rows": 1,
+        "greedy": false
+      },
+      {
+        "vocab": 3,
+        "rows": 4,
+        "greedy": true
+      },
+      {
+        "vocab": 3,
+        "rows": 4,
+        "greedy": false
+      },
+      {
+        "vocab": 512,
+        "rows": 1,
+        "greedy": true
+      },
+      {
+        "vocab": 512,
+        "rows": 1,
+        "greedy": false
+      },
+      {
+        "vocab": 512,
+        "rows": 4,
+        "greedy": true
+      },
+      {
+        "vocab": 512,
+        "rows": 4,
+        "greedy": false
+      }
+    ],
+    "torch": "2.10.0+cu128",
+    "flashinfer": "0.6.14"
+  },
+  "serving": {
+    "passed": true,
+    "sequential": {
+      "1": {
+        "seed": 700,
+        "total_s": 0.9930672919999779,
+        "first_frame_s": 0.9929206619999604,
+        "frame_gaps_s": [],
+        "counts": {
+          "video_frame": 1,
+          "scalar": 1,
+          "tensor": 1
+        },
+        "sha256": {
+          "video_frame": "2d69e0c016ad913ba99b93685675f1bcf71e4e0a7856c817f47fda7d9f2c4fb2",
+          "scalar": "e00e5eb9444182f352323374ef4e08ebcb784725fdd4fd612d7730540b3e0c8c",
+          "tensor": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d"
+        }
+      },
+      "19": {
+        "seed": 700,
+        "total_s": 1.306140823000078,
+        "first_frame_s": 0.09826155199993991,
+        "frame_gaps_s": [
+          0.07347851300005459,
+          0.07806142100002944,
+          0.07490528299990729,
+          0.07355800300001647,
+          0.06754163400000834,
+          0.07587353000008079,
+          0.06816182100010337,
+          0.0666373859999112,
+          0.06638757199993961,
+          0.06425818000002437,
+          0.06169802699992033,
+          0.0649945380000645,
+          0.06298273300012625,
+          0.06115014099987093,
+          0.0633691870000348,
+          0.06025670999997601,
+          0.06314704800001891,
+          0.06085171099994113
+        ],
+        "counts": {
+          "video_frame": 19,
+          "scalar": 19,
+          "tensor": 19
+        },
+        "sha256": {
+          "video_frame": "1bd84d24e689cdd8dc6166ddf75480552ae11369a262ab1d7a1f32f49eb81cfe",
+          "scalar": "96f91695dca1ffcd44db3e48455626220881fc92297f5669133836e7cb463b02",
+          "tensor": "d6fd62f5ce537d90ea3ea45841b17f34d727bcbc4128748cba14fb87c0ffd9d1"
+        }
+      },
+      "20": {
+        "seed": 700,
+        "total_s": 1.2279096579998168,
+        "first_frame_s": 0.080484105999858,
+        "frame_gaps_s": [
+          0.058071109000138676,
+          0.0599214269998356,
+          0.06790539899998294,
+          0.06058131899999353,
+          0.061998965000157114,
+          0.05888217300002907,
+          0.06028780199994799,
+          0.06014449099984631,
+          0.06050262200005818,
+          0.062162719000070865,
+          0.056771718999925724,
+          0.0627875469999708,
+          0.05795639300004041,
+          0.05865441500009183,
+          0.061048541999980444,
+          0.05915228100002423,
+          0.059335683999961475,
+          0.05919105499992838,
+          0.06187134500009961
+        ],
+        "counts": {
+          "video_frame": 20,
+          "scalar": 20,
+          "tensor": 20
+        },
+        "sha256": {
+          "video_frame": "70898b0f54a2a62656e7c813238dff150a9abf98494bdb90fd8c8b26923c5085",
+          "scalar": "0f4a0e76a02936d817ded944b4791795c58b935821eea37f4152e3274a0ec034",
+          "tensor": "de47c9b27eb8d300dbb5f2c353e632c393262cf06340c4fa7f1b40c4cbd36f90"
+        }
+      }
+    },
+    "repeat": {
+      "seed": 700,
+      "total_s": 1.208171769000046,
+      "first_frame_s": 0.08151188800002274,
+      "frame_gaps_s": [
+        0.058464905999926486,
+        0.05769599399991421,
+        0.05865231000007043,
+        0.05889296899999863,
+        0.05785745200000747,
+        0.05896189400004914,
+        0.05844566299992948,
+        0.05842176800001653,
+        0.05802161399992656,
+        0.060309175000156756,
+        0.057248038999887285,
+        0.05809585700012576,
+        0.05779518700001063,
+        0.06272755199984204,
+        0.05705165700010184,
+        0.0594737559999885,
+        0.06178475499996239,
+        0.06480207799995696,
+        0.06183941700010109
+      ],
+      "counts": {
+        "video_frame": 20,
+        "scalar": 20,
+        "tensor": 20
+      },
+      "sha256": {
+        "video_frame": "70898b0f54a2a62656e7c813238dff150a9abf98494bdb90fd8c8b26923c5085",
+        "scalar": "0f4a0e76a02936d817ded944b4791795c58b935821eea37f4152e3274a0ec034",
+        "tensor": "de47c9b27eb8d300dbb5f2c353e632c393262cf06340c4fa7f1b40c4cbd36f90"
+      }
+    },
+    "idle_before": {
+      "mstar_requests_in_flight": {
+        "{\"model_name\": \"iris\"}": 0.0
+      },
+      "mstar_conductor_requests": {
+        "{\"model_name\": \"iris\", \"state\": \"waiting\"}": 0.0,
+        "{\"model_name\": \"iris\", \"state\": \"running\"}": 0.0,
+        "{\"model_name\": \"iris\", \"state\": \"draining\"}": 0.0
+      },
+      "mstar_kv_pages_used": {
+        "{\"component\": \"world_model\", \"model_name\": \"iris\", \"resource\": \"world_kv\"}": 0.0
+      },
+      "aborts": 0
+    },
+    "cancellation": [
+      {
+        "request_id": "iris-colab-cancel-a65c2f78b11841acba101070688dde07",
+        "after": {
+          "mstar_requests_in_flight": {
+            "{\"model_name\": \"iris\"}": 0.0
+          },
+          "mstar_conductor_requests": {
+            "{\"model_name\": \"iris\", \"state\": \"waiting\"}": 0.0,
+            "{\"model_name\": \"iris\", \"state\": \"running\"}": 0.0,
+            "{\"model_name\": \"iris\", \"state\": \"draining\"}": 0.0
+          },
+          "mstar_kv_pages_used": {
+            "{\"component\": \"world_model\", \"model_name\": \"iris\", \"resource\": \"world_kv\"}": 0.0
+          },
+          "aborts": 1.0
+        }
+      }
+    ],
+    "recovery": {
+      "seed": 1200,
+      "total_s": 1.4097308440000234,
+      "first_frame_s": 0.11022390599987375,
+      "frame_gaps_s": [
+        0.0708493450001697,
+        0.07270410599994648,
+        0.07603405600002588,
+        0.07274506299995664,
+        0.0757697910000843,
+        0.07259366699986458,
+        0.07265163100009886,
+        0.06993139599990172,
+        0.06649290600012137,
+        0.06635544400000981,
+        0.0645631949998915,
+        0.06414645700010624,
+        0.06647895099990819,
+        0.062231616999952166,
+        0.06850883000015529,
+        0.061739670999941154,
+        0.06415063500003271,
+        0.0655402419999973,
+        0.06590087599988692
+      ],
+      "counts": {
+        "video_frame": 20,
+        "scalar": 20,
+        "tensor": 20
+      },
+      "sha256": {
+        "video_frame": "0fe9d8c6902697169d86d18a6b835f7f5a8478812f50b45a21e4566875f86493",
+        "scalar": "5b6fb58e61fa475939767d68a446f97f1bff02c0e5935a3ea8bb51e6515783d8",
+        "tensor": "de47c9b27eb8d300dbb5f2c353e632c393262cf06340c4fa7f1b40c4cbd36f90"
+      }
+    },
+    "idle_after": {
+      "mstar_requests_in_flight": {
+        "{\"model_name\": \"iris\"}": 0.0
+      },
+      "mstar_conductor_requests": {
+        "{\"model_name\": \"iris\", \"state\": \"waiting\"}": 0.0,
+        "{\"model_name\": \"iris\", \"state\": \"running\"}": 0.0,
+        "{\"model_name\": \"iris\", \"state\": \"draining\"}": 0.0
+      },
+      "mstar_kv_pages_used": {
+        "{\"component\": \"world_model\", \"model_name\": \"iris\", \"resource\": \"world_kv\"}": 0.0
+      },
+      "aborts": 1.0
+    },
+    "cleanup_scope": "API/conductor idle, KV pages back at warm baseline, and a successful recovery request",
+    "concurrent": {
+      "concurrency": 4,
+      "requested": 8,
+      "completed": 8,
+      "failed": 0,
+      "wall_s": 6.250735587000008,
+      "frames_per_s": 25.596987390213823,
+      "median_request_ms": 3113.625989499951,
+      "median_first_frame_ms": 204.5821624999462,
+      "median_frame_gap_ms": 156.7569530000128
+    }
+  },
+  "benchmark": {
+    "measured_requests": 360,
+    "failures": 0,
+    "runs": [
+      {
+        "member": "benchmark-0-h1.json",
+        "label": "fused",
+        "client_commit": "b9cb16aeceb330ffe3d57cb44d6f8a0a0f06b4e1",
+        "image_sha256": "0f34311a6aca22b2b44bbdb939dbb91ad40a3e6e7497bde3519be0f0a71efca1",
+        "horizon": 1,
+        "seed": 0,
+        "warmup_waves": 5,
+        "rows": [
+          {
+            "concurrency": 1,
+            "requested": 20,
+            "completed": 20,
+            "failed": 0,
+            "wall_s": 2.0125687499999003,
+            "frames_per_s": 9.937548717280336,
+            "median_request_ms": 99.46914900001502,
+            "median_first_frame_ms": 97.28563750013564,
+            "median_frame_gap_ms": null
+          },
+          {
+            "concurrency": 2,
+            "requested": 20,
+            "completed": 20,
+            "failed": 0,
+            "wall_s": 1.4342146399999365,
+            "frames_per_s": 13.944914130845078,
+            "median_request_ms": 144.57808899999236,
+            "median_first_frame_ms": 144.14254150005945,
+            "median_frame_gap_ms": null
+          },
+          {
+            "concurrency": 4,
+            "requested": 20,
+            "completed": 20,
+            "failed": 0,
+            "wall_s": 0.917591019999918,
+            "frames_per_s": 21.79620284427128,
+            "median_request_ms": 182.29958599999918,
+            "median_first_frame_ms": 182.1407895000675,
+            "median_frame_gap_ms": null
+          }
+        ]
+      },
+      {
+        "member": "benchmark-0-h19.json",
+        "label": "fused",
+        "client_commit": "b9cb16aeceb330ffe3d57cb44d6f8a0a0f06b4e1",
+        "image_sha256": "0f34311a6aca22b2b44bbdb939dbb91ad40a3e6e7497bde3519be0f0a71efca1",
+        "horizon": 19,
+        "seed": 0,
+        "warmup_waves": 5,
+        "rows": [
+          {
+            "concurrency": 1,
+            "requested": 20,
+            "completed": 20,
+            "failed": 0,
+            "wall_s": 24.56258669099998,
+            "frames_per_s": 15.470683311185482,
+            "median_request_ms": 1199.589230499896,
+            "median_first_frame_ms": 78.56846300001052,
+            "median_frame_gap_ms": 61.88235849992907
+          },
+          {
+            "concurrency": 2,
+            "requested": 20,
+            "completed": 20,
+            "failed": 0,
+            "wall_s": 16.700506239999868,
+            "frames_per_s": 22.753801264410235,
+            "median_request_ms": 1452.4833135000108,
+            "median_first_frame_ms": 137.18205600002875,
+            "median_frame_gap_ms": 74.02417849993981
+          },
+          {
+            "concurrency": 4,
+            "requested": 20,
+            "completed": 20,
+            "failed": 0,
+            "wall_s": 9.07743044599988,
+            "frames_per_s": 41.86206683274046,
+            "median_request_ms": 1731.2540694998688,
+            "median_first_frame_ms": 172.94931999992968,
+            "median_frame_gap_ms": 86.95301499994912
+          }
+        ]
+      },
+      {
+        "member": "benchmark-0-h20.json",
+        "label": "fused",
+        "client_commit": "b9cb16aeceb330ffe3d57cb44d6f8a0a0f06b4e1",
+        "image_sha256": "0f34311a6aca22b2b44bbdb939dbb91ad40a3e6e7497bde3519be0f0a71efca1",
+        "horizon": 20,
+        "seed": 0,
+        "warmup_waves": 5,
+        "rows": [
+          {
+            "concurrency": 1,
+            "requested": 20,
+            "completed": 20,
+            "failed": 0,
+            "wall_s": 26.435670523,
+            "frames_per_s": 15.13107071189987,
+            "median_request_ms": 1285.0448919999735,
+            "median_first_frame_ms": 81.11807650004721,
+            "median_frame_gap_ms": 63.25922250005078
+          },
+          {
+            "concurrency": 2,
+            "requested": 20,
+            "completed": 20,
+            "failed": 0,
+            "wall_s": 22.303321533999906,
+            "frames_per_s": 17.934548420970707,
+            "median_request_ms": 2352.7827064999656,
+            "median_first_frame_ms": 148.48754749993986,
+            "median_frame_gap_ms": 120.18589350009279
+          },
+          {
+            "concurrency": 4,
+            "requested": 20,
+            "completed": 20,
+            "failed": 0,
+            "wall_s": 9.6138652369998,
+            "frames_per_s": 41.606574477512446,
+            "median_request_ms": 1850.9022355000297,
+            "median_first_frame_ms": 179.93301350009006,
+            "median_frame_gap_ms": 86.07612300011169
+          }
+        ]
+      },
+      {
+        "member": "benchmark-1-h1.json",
+        "label": "fused",
+        "client_commit": "b9cb16aeceb330ffe3d57cb44d6f8a0a0f06b4e1",
+        "image_sha256": "0f34311a6aca22b2b44bbdb939dbb91ad40a3e6e7497bde3519be0f0a71efca1",
+        "horizon": 1,
+        "seed": 0,
+        "warmup_waves": 5,
+        "rows": [
+          {
+            "concurrency": 1,
+            "requested": 20,
+            "completed": 20,
+            "failed": 0,
+            "wall_s": 2.0355889740001203,
+            "frames_per_s": 9.825166207644637,
+            "median_request_ms": 101.23718499994538,
+            "median_first_frame_ms": 100.16400699987571,
+            "median_frame_gap_ms": null
+          },
+          {
+            "concurrency": 2,
+            "requested": 20,
+            "completed": 20,
+            "failed": 0,
+            "wall_s": 1.0446736090000286,
+            "frames_per_s": 19.144735568790896,
+            "median_request_ms": 103.34435799995845,
+            "median_first_frame_ms": 102.95533049998085,
+            "median_frame_gap_ms": null
+          },
+          {
+            "concurrency": 4,
+            "requested": 20,
+            "completed": 20,
+            "failed": 0,
+            "wall_s": 0.9489499170001636,
+            "frames_per_s": 21.075927866904014,
+            "median_request_ms": 184.12262999993345,
+            "median_first_frame_ms": 183.1524609999633,
+            "median_frame_gap_ms": null
+          }
+        ]
+      },
+      {
+        "member": "benchmark-1-h19.json",
+        "label": "fused",
+        "client_commit": "b9cb16aeceb330ffe3d57cb44d6f8a0a0f06b4e1",
+        "image_sha256": "0f34311a6aca22b2b44bbdb939dbb91ad40a3e6e7497bde3519be0f0a71efca1",
+        "horizon": 19,
+        "seed": 0,
+        "warmup_waves": 5,
+        "rows": [
+          {
+            "concurrency": 1,
+            "requested": 20,
+            "completed": 20,
+            "failed": 0,
+            "wall_s": 24.946240834000037,
+            "frames_per_s": 15.232756010359916,
+            "median_request_ms": 1207.303055000125,
+            "median_first_frame_ms": 80.51761850003913,
+            "median_frame_gap_ms": 62.06958100005977
+          },
+          {
+            "concurrency": 2,
+            "requested": 20,
+            "completed": 20,
+            "failed": 0,
+            "wall_s": 21.31604398000013,
+            "frames_per_s": 17.82694764359356,
+            "median_request_ms": 2303.0356025000174,
+            "median_first_frame_ms": 149.45555250005782,
+            "median_frame_gap_ms": 118.86475000005703
+          },
+          {
+            "concurrency": 4,
+            "requested": 20,
+            "completed": 20,
+            "failed": 0,
+            "wall_s": 9.48206626000001,
+            "frames_per_s": 40.07565329964269,
+            "median_request_ms": 1860.856459499928,
+            "median_first_frame_ms": 181.9095189998734,
+            "median_frame_gap_ms": 91.04416249999758
+          }
+        ]
+      },
+      {
+        "member": "benchmark-1-h20.json",
+        "label": "fused",
+        "client_commit": "b9cb16aeceb330ffe3d57cb44d6f8a0a0f06b4e1",
+        "image_sha256": "0f34311a6aca22b2b44bbdb939dbb91ad40a3e6e7497bde3519be0f0a71efca1",
+        "horizon": 20,
+        "seed": 0,
+        "warmup_waves": 5,
+        "rows": [
+          {
+            "concurrency": 1,
+            "requested": 20,
+            "completed": 20,
+            "failed": 0,
+            "wall_s": 26.23070742799996,
+            "frames_per_s": 15.249302791316262,
+            "median_request_ms": 1273.9736969998603,
+            "median_first_frame_ms": 80.62050700004875,
+            "median_frame_gap_ms": 62.472143499917365
+          },
+          {
+            "concurrency": 2,
+            "requested": 20,
+            "completed": 20,
+            "failed": 0,
+            "wall_s": 25.71763996300001,
+            "frames_per_s": 15.553526706784927,
+            "median_request_ms": 2532.5532709999834,
+            "median_first_frame_ms": 152.82282150008086,
+            "median_frame_gap_ms": 126.09065850006118
+          },
+          {
+            "concurrency": 4,
+            "requested": 20,
+            "completed": 20,
+            "failed": 0,
+            "wall_s": 9.293178933000036,
+            "frames_per_s": 43.04232199593208,
+            "median_request_ms": 1846.7004609999549,
+            "median_first_frame_ms": 176.73774750005578,
+            "median_frame_gap_ms": 86.87003149998418
+          }
+        ]
+      }
+    ]
+  },
+  "worker_phases": {
+    "records": 113,
+    "segments": 10,
+    "selected_segment": {
+      "first_iter": 450,
+      "last_iter": 1450,
+      "records": 21,
+      "mean_batch": 3.97047619047619
+    },
+    "weighted_phase_means": {
+      "iter_total": {
+        "mean_ms": 5.0959047619047615,
+        "samples": 1050
+      },
+      "gpu_exec": {
+        "mean_ms": 4.073620229007634,
+        "samples": 1048
+      },
+      "await_gpu": {
+        "mean_ms": 0.895,
+        "samples": 1050
+      },
+      "worker.postprocess.event_sync": {
+        "mean_ms": 1.0194285714285716,
+        "samples": 1050
+      },
+      "worker.gpu_thread.exec": {
+        "mean_ms": 2.7951620591039084,
+        "samples": 1049
+      },
+      "worker.gpu_thread.exec.cpu": {
+        "mean_ms": 2.524448999046711,
+        "samples": 1049
+      },
+      "worker.postprocess_batch": {
+        "mean_ms": 2.2615238095238093,
+        "samples": 1050
+      },
+      "worker.postprocess_batch.cpu": {
+        "mean_ms": 2.1694285714285715,
+        "samples": 1050
+      },
+      "worker.postprocess.store_tensors": {
+        "mean_ms": 0.8064761904761905,
+        "samples": 1050
+      },
+      "worker.schedule": {
+        "mean_ms": 0.2759111531190926,
+        "samples": 1058
+      }
+    },
+    "interpretation": "Phases overlap and include waits; do not sum them. Instrumented timings are separate from throughput runs."
+  },
+  "limitations": [
+    "Single GPU allocation and checkpoint; two fresh-server repetitions.",
+    "No claim about split/async/frame qualification or comparative speedups.",
+    "Cleanup evidence covers API/conductor idle, KV return to baseline and recovery, not every possible leak.",
+    "This compact record omits raw benchmark trials; member hashes identify originals in the source ZIP."
+  ]
+}
