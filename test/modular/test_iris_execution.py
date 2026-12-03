@@ -195,6 +195,37 @@ def carry():
     }
 
 
+def test_variant_replay_audit_preserves_real_calls(monkeypatch):
+    from iris_qualification import audit_replays
+
+    launched = []
+    lease = SlotLease(1, BucketKey("imagine", 4, 4, ("action",)))
+    sentinel = object()
+    runner = SimpleNamespace(_replay=lambda received: launched.append(received) or sentinel)
+    counts = audit_replays({"world_heads": runner}, monkeypatch)
+    assert runner._replay(lease) is sentinel
+    assert launched == [lease]
+    assert counts == {("world_heads", 4, 1, ("action",)): 1}
+
+
+def test_variant_references_reset_state_and_keep_independent_snapshots(execution):
+    from iris_qualification import reference_rollouts
+
+    tokenizer = Tokenizer()
+    encoder = execution.bind(ImageSubmodule(tokenizer), "image_encoder")
+    decoder = execution.bind(ImageSubmodule(tokenizer, decode=True), "image_decoder")
+    world = execution.bind(WorldSubmodule(WorldNetwork()), "world_model")
+    images = [{"initial_image": [torch.rand(3, 64, 64)]} for _ in range(2)]
+    actions = [torch.arange(20) % 4, (torch.arange(20) + 1) % 4]
+    references = reference_rollouts(execution, encoder, world, decoder, images, actions, horizon=1)
+    assert len(references) == 2 and all(len(row["calls"]) == 18 for row in references)
+    saved = references[0]["calls"][0]["observation_tokens"].clone()
+    references[0]["calls"][-1]["observation_tokens"].fill_(-1)
+    torch.testing.assert_close(references[0]["calls"][0]["observation_tokens"], saved)
+    for rid in range(1, 5):
+        assert execution.resources["world_pos"].position(rid, "epoch_0") == 0
+
+
 def test_capture_helper_keeps_attention_buffers_mutable_during_replay(execution, monkeypatch):
     import test_iris_cuda_graphs as capture_tests
 
