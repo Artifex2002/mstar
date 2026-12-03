@@ -77,7 +77,15 @@ def test_decoder_validates_alignment_terminal_flush_and_capture_walk_without_wei
     configs = decoder.get_accelerator_graph_configs("cpu")
     assert len(configs) == 1
     assert configs[0].capture_graph_walk == DECODE_WALK
+    assert configs[0].replay_graph_walks == [DECODE_WALK]
     assert configs[0].capture_batch_sizes == [1, 2, 4]
+
+
+def test_decoder_capture_eligibility_matches_its_consumer_walk():
+    with torch.device("meta"):
+        decoder = AsyncImageSubmodule(Tokenizer(), decode=True)
+    assert decoder.can_use_accelerator_graphs(SimpleNamespace(graph_walk=DECODE_WALK), [])
+    assert not decoder.can_use_accelerator_graphs(SimpleNamespace(graph_walk="imagine"), [])
 
 
 @pytest.mark.parametrize("execution", ["cpu"], indirect=True)

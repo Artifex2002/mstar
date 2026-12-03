@@ -109,4 +109,6 @@ class AsyncImageSubmodule(ImageSubmodule):
         configs = super().get_accelerator_graph_configs(device, tp_world_size)
         for config in configs:
             config.capture_graph_walk = DECODE_WALK
+            # Replay eligibility must name the same consumer walk as capture.
+            config.replay_graph_walks = [DECODE_WALK]
         return configs
