@@ -311,8 +311,9 @@ measured: this is not a claim that changing only YAML is sufficient or faster.
 `test_iris_split.py` checks paired settings, parameter partitioning, a 20-frame
 batched CPU rollout against the fused path (random and cached official weights),
 and real Rust graph routing. CPU sampling uses the existing greedy test substitute.
-`test_iris_split_cuda.py` checks captured split execution against fused eager
-execution with real weights, padded/reordered rows, two slots and context refresh;
+`test_iris_split_cuda.py` audits 743 actual replay launches, including image nodes
+and recycled-handle execution. All three padded/reordered rows are compared with
+independent fused eager rollouts, including decoded pixels, two slots and context refresh;
 it skips without CUDA or the checkpoint. GPU and stochastic parity remain acceptance
 requirements; CPU passes alone are not evidence of capture or throughput.
 
@@ -321,6 +322,16 @@ On CUDA, run both acceptance cases without skips before timing:
 ```bash
 python -m pytest test/modular/test_iris_split_cuda.py -vv -s --timeout=900
 ```
+
+`notebooks/iris_variants_colab.ipynb` qualifies `iris_split` and `iris_async`
+independently. Shared controls check original-reference and baseline CUDA parity.
+Each arm requires its own CPU and two CUDA cases without skips, then ordered Rust
+HTTP parity against a same-code-controlled baseline recording, concurrent requests,
+observed cancellation, cleanup and recovery. Ordered pixels allow one uint8 unit;
+rewards and ending flags are exact. Reference and actual arrays are included in
+the ZIP. One failed arm does not suppress the other arm's results. Servers run
+sequentially on port 8200; use a separate GPU runtime from another running notebook.
+This is qualification, not a comparative benchmark. GPU/serving results remain pending.
 
 For a controlled HTTP benchmark, first pass CUDA acceptance, then follow
 `.claude/skills/benchmarking/SKILL.md`: activate the environment, start/stop servers
@@ -391,13 +402,20 @@ snapshots and final-chunk handling. CPU sampling uses the existing greedy test
 substitute. `test_iris_async_runtime.py` drives the real Rust graph across
 horizons 1, 19 and 20: each frame streams once and the producer finishes without
 executing the decoder. `test_iris_async_cuda.py` requires every declared bucket to capture,
-then checks greedy and seeded stochastic execution with reordered/padded rows,
-two capture slots, context refresh and delayed decoding. Before timing, run it
+then audits 383 actual replay launches with greedy and seeded stochastic execution,
+all three reordered/padded rows, two capture slots, context refresh and delayed decoding.
+Each row's full producer backlog is compared against independent token rollouts,
+including ordered RGB/reward/end outputs, terminal flush and recycled handles.
+Before timing, run it
 on CUDA with the cached checkpoint and require both cases to pass without skips:
 
 ```bash
 python -m pytest test/modular/test_iris_async_cuda.py -vv -s --timeout=900
 ```
+
+The split/async qualification notebook above also exercises the real async Rust
+server. Exact H-frame delivery in baseline order followed by idle API/conductor
+and KV metrics checks producer/consumer completion beyond the buffer-only tests.
 
 Use the HTTP benchmark above for the third arm too: serve `iris_async` with
 `configs/iris_async.yaml`, server label `iris-async`, client `--label async`

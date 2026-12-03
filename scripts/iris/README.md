@@ -6,8 +6,25 @@ source/archive hashes, configuration, environment, passing qualification and
 measurements from the supplied T4 run. Raw benchmark trials remain in the hashed
 source ZIP; the committed record contains summaries and member hashes.
 
-Use [`iris_frame_colab.ipynb`](../../notebooks/iris_frame_colab.ipynb) for the next
-qualification. It retains the accepted baseline record, regenerates original IRIS
+[`iris_variants_colab.ipynb`](../../notebooks/iris_variants_colab.ipynb) independently
+qualifies `iris_split` and `iris_async`. Both arms have separate CPU/CUDA/serving
+gates and use the same original-reference and baseline controls. Actual replay is
+audited for all nodes, all three rows are compared with independent token rollouts,
+and handles are recycled. The async cases retain a complete 20-frame backlog,
+then validate every decoded frame in order and the empty terminal flush.
+
+The notebook records ordered Rust HTTP output from a baseline server, including a
+same-code repetition control. `serving_reference.py` compares each arm's ordered
+frames within one uint8 unit and rewards/end flags exactly, with matching image,
+actions and seeds. Actual arrays are retained even after comparison failure.
+Each arm also runs concurrency, observed cancellation, cleanup and recovery checks.
+Servers run sequentially on port 8200. Use a separate GPU runtime from another
+running notebook, or wait for it to finish. The ZIP retains per-arm failures and
+does not claim a performance comparison. Split/async GPU and serving qualification
+remain pending until that notebook is run.
+
+Use [`iris_frame_colab.ipynb`](../../notebooks/iris_frame_colab.ipynb) to qualify
+complete-frame scheduling. It retains the accepted baseline record, regenerates original IRIS
 reference controls, requires both frame CUDA cases without skips, and then checks
 the real `iris_frame` Rust server. The frame tests require 216 captured region
 graphs, audit actual replay, refuse eager fallback, compare all three rows against
