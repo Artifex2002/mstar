@@ -132,13 +132,12 @@ class _Rollout:
             tensors=uuids, num_tensors=[1] * len(signals),
         ))
         counted = [signals[index] for index in out.new_token_output_idxs]
-        assert counted == (
-            ["frames"] if node == "image_decoder" else []
-        )
+        # RGB payloads are not output-token IDs; loop caps terminate the rollout.
+        assert counted == []
         completed = self.runtime.send_outputs(SendInput(
             completion_id=out.completion_id,
             per_request_info=ParallelList([self.rid], [self.info]),
-            new_token_counts=ParallelList([self.rid], [dict(Counter(counted))]),
+            new_token_counts=ParallelList([], []),
         ))
         self.info.fwd_index += 1
         # Routing exchanges each producer safety hold for its consumer references.
@@ -204,6 +203,7 @@ def test_rollout_routing_caps_feedback_and_client_outputs(horizon):
                     if peer == "conductor" and message.message_type == ConductorMessageType.WORKER_GRAPHS_DONE]
             assert len(done) == 1
             assert done[0].graph_walk == "imagine"
-            assert done[0].new_token_counts == {"frames": horizon}
+            assert done[0].new_token_counts == {}
+            assert Counter(done[0].output_signal_names) == dict.fromkeys(("frames", "reward", "ending"), horizon)
         finally:
             rollout.close()

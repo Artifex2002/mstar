@@ -51,11 +51,12 @@ def imagination_graph(max_frames: int) -> GraphSection:
         outputs=[
             # Preserve generated codes directly for the next frame.
             *(GraphEdge(next_node="world_model", name=name) for name in WORLD_CARRY),
+            # Output-token accounting counts tensor elements, not frames.
+            # rollout_loop's request cap controls the frame count.
             GraphEdge(
                 next_node=EMIT_TO_CLIENT,
                 name="frames",
                 output_modality="video_frame",
-                conductor_new_token=True,
             ),
             GraphEdge(next_node=EMIT_TO_CLIENT, name="reward", output_modality="scalar"),
             GraphEdge(next_node=EMIT_TO_CLIENT, name="ending", output_modality="tensor"),

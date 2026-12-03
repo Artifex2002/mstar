@@ -32,8 +32,8 @@ def async_graphs(max_frames):
     )])
     decoder = GraphNode(
         name="image_decoder", input_names=set(FRAME_STREAMS), consumes_stream=True,
-        outputs=[GraphEdge(next_node=EMIT_TO_CLIENT, name="frames", output_modality="video_frame",
-                           conductor_new_token=True),
+        # The terminal stream chunk ends this partition; RGB elements are not output tokens.
+        outputs=[GraphEdge(next_node=EMIT_TO_CLIENT, name="frames", output_modality="video_frame"),
                  GraphEdge(next_node=EMIT_TO_CLIENT, name="reward", output_modality="scalar"),
                  GraphEdge(next_node=EMIT_TO_CLIENT, name="ending", output_modality="tensor")],
     )

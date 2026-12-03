@@ -5,9 +5,12 @@ import pytest
 from mstar.graph.runtime.rust import worker_graph_args
 from mstar.graph.special_destinations import EMIT_TO_CLIENT
 from mstar.model.base import WorkerGraph
+from mstar.model.iris.async_model import IRISAsyncModel
+from mstar.model.iris.frame_model import IRISFrameModel
 from mstar.model.iris.graph import WORLD_CARRY, imagination_graph
 from mstar.model.iris.iris_model import IRISModel
 from mstar.model.iris.resources import iris_state
+from mstar.model.iris.split_model import IRISSplitModel
 
 
 @pytest.mark.parametrize("max_frames", [1, 20, 40])
@@ -43,14 +46,17 @@ def test_graph_inputs_loops_and_resource_owners(max_frames):
     }
 
 
-def test_client_outputs_count_only_frames():
-    decoder = imagination_graph(20).get_nodes()["image_decoder"]
+@pytest.mark.parametrize("model_cls", [IRISModel, IRISSplitModel, IRISAsyncModel, IRISFrameModel])
+def test_rgb_outputs_do_not_count_as_text_tokens(model_cls):
+    walks = model_cls(skip_weight_loading=True).get_graph_walk_graphs()
+    decoder, = [graph.get_nodes()["image_decoder"] for graph in walks.values()
+                if "image_decoder" in graph.get_nodes()]
     client_edges = [edge for edge in decoder.outputs if edge.next_node == EMIT_TO_CLIENT]
     assert {
         edge.name: (edge.output_modality, edge.conductor_new_token)
         for edge in client_edges
     } == {
-        "frames": ("video_frame", True),
+        "frames": ("video_frame", False),
         "reward": ("scalar", False),
         "ending": ("tensor", False),
     }

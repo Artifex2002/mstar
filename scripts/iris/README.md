@@ -30,6 +30,16 @@ consumer walk from `can_use_accelerator_graphs`. CPU regressions check both
 declarations and replay eligibility. They do not replace CUDA replay and serving
 qualification; rerun the pinned notebook after a declaration change.
 
+RGB output edges must leave `conductor_new_token` disabled: the worker counts
+tensor elements, so one `[1, 64, 64, 3]` frame would contribute 12,288 tokens
+against a horizon measured in frames. Async decoder reports arrive each frame;
+this mismatch can end its partition before the terminal stream chunk. Serial
+rollouts report their enclosing walk only after the frame loop ends, hiding the
+same declaration error. Frame limits come from the rollout loop cap and stream
+termination. Output chunk counts independently hold delivery open at the API.
+The CPU runtime regression covers horizons 1/19/20, single and backlogged reports,
+and completion arriving before the last three output messages.
+
 Use [`iris_frame_colab.ipynb`](../../notebooks/iris_frame_colab.ipynb) to qualify
 complete-frame scheduling. It retains the accepted baseline record, regenerates original IRIS
 reference controls, requires both frame CUDA cases without skips, and then checks
@@ -38,7 +48,26 @@ graphs, audit actual replay, refuse eager fallback, compare all three rows again
 independent token rollouts, and exercise two slots, context refresh and handle
 reuse. Serving includes output counts, seed repeatability, concurrency,
 cancellation cleanup and recovery. Download the ZIP even after failure. This
-notebook performs no graph-speed comparison; frame GPU/serving results are pending.
+notebook performs no graph-speed comparison; a new source or environment needs
+its own qualification.
+
+For a four-arm comparison (`iris`, `iris_split`, `iris_async`, `iris_frame`),
+qualify the source revision that will be measured before timing it. After the
+RGB accounting correction, rerun the variants and frame notebooks at their
+updated source pins; async still requires complete ordered HTTP output,
+concurrency, cancellation cleanup and recovery on a GPU server.
+
+Then run `benchmark.iris_graphs` for all four arms in one GPU allocation, one
+server at a time, using matched checkpoint/image/actions/seeds, FP32 precision,
+attention backend, KV sizing, batch limit, capture mode, transport and rank
+placement. Start with horizons 1/19/20 and concurrency 1/2/4. Warm each workload,
+interleave the four arms across repeated server restarts, retain raw trials and
+reject runs with failed or incomplete requests. Report first-frame latency,
+frame gaps, request latency and completed frames per second. Collect
+`benchmark.worker_phases` in separate instrumented runs so profiling overhead
+does not enter throughput numbers. Compare eager and captured modes as separate
+experiments. The historical T4 and A100 qualification runs are not matched
+performance measurements.
 
 Open `notebooks/iris_baseline_colab.ipynb` on a Colab GPU runtime. It installs an
 isolated Python environment, builds the Rust extension and frontend, checks the

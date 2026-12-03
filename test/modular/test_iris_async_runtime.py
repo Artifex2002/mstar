@@ -2,19 +2,126 @@
 
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 
 import pytest
 import torch
 from rust_runtime import Inboxes, build_runtime
+from test_graph_runtime import _fwd_info, _ingest, _store_outputs
 from test_iris_execution import info
 
+from mstar.api_server.data_worker import PreprocessWorker
 from mstar.communication.tensor_uuid import TensorUuidMinter
-from mstar.graph.base import TensorPointerInfo
+from mstar.conductor.conductor import Conductor, RequestData
+from mstar.conductor.request_info import PartitionState, WalkStep
+from mstar.graph.base import GraphEdge, TensorPointerInfo
 from mstar.graph.runtime.base import ColumnarEdgeSpecs, RouteInput, SendInput
-from mstar.model.iris.async_model import DECODE_WALK, FRAME_STREAMS, IRISAsyncModel
+from mstar.model.base import WorkerGraph
+from mstar.model.iris.async_model import DECODE_WALK, DECODER_PARTITION, FRAME_STREAMS, IRISAsyncModel
 from mstar.model.iris.graph import WORLD_CARRY
 from mstar.model.iris.schedule import frame_calls
 from mstar.utils.containers import ParallelList
+from mstar.worker.step_executor import StepExecutor
+
+
+@pytest.fixture
+def socket_path():
+    # macOS's Unix-domain socket path limit is shorter than pytest's default paths.
+    with TemporaryDirectory(prefix="iris-done-", dir="/tmp") as directory:
+        yield Path(directory)
+
+
+@pytest.mark.parametrize("horizon", [1, 19, 20])
+@pytest.mark.parametrize("report_backlog", [False, True])
+def test_decoder_completion_waits_for_stream_end_and_all_rgb_outputs(socket_path, horizon, report_backlog):
+    """Real routing/counting reports must not mistake RGB elements for frame tokens.
+
+    A conductor pass may see one decoder report or a backlog of H-1 reports.
+    Neither ends the consumer before its terminal chunk. Completion may then
+    reach the API before the last frame's three result messages.
+    """
+    model = IRISAsyncModel(skip_weight_loading=True)
+    walk = model.get_graph_walk_graphs()[DECODE_WALK]
+    graph = WorkerGraph(section=walk, graph_walks={DECODE_WALK}, ranks=[0], worker_graph_id=0)
+    inboxes = Inboxes("worker0", socket_path)
+    runtime = build_runtime(
+        inboxes=inboxes, my_worker_id="worker0", my_worker_graphs=[graph],
+        all_wg_ids_to_graph_walks={0: {DECODE_WALK}}, all_wg_ids_to_dyn_loops={0: set()},
+        all_wg_ids_to_nodes={0: {"image_decoder"}},
+        node_to_partition={"image_decoder": DECODER_PARTITION},
+        sharding_config=model.get_sharding_config(str(Path(__file__).resolve().parents[2] / "configs/iris_async.yaml")),
+    )
+    rid = runtime.add_request(
+        request_id="rid", partition=DECODER_PARTITION, graph_walk=DECODE_WALK,
+        partition_worker_graph_ids=[0], worker_graph_to_workers=ParallelList([0], [["worker0"]]), loop_caps={},
+    )
+    c = object.__new__(Conductor)
+    c.enable_prof = False
+    c.producer_triggered_partitions = set()
+    c._client_streams = {}
+    c._walk_inputs = {DECODE_WALK: ()}
+    c._walk_persists = {DECODE_WALK: frozenset()}
+    c._repeating_walks = frozenset({DECODE_WALK})
+    c._un_persist_tensors = lambda *args: None
+    c._set_partition_worker_graph_ids = lambda *args: None
+    state = PartitionState(DECODER_PARTITION, DECODE_WALK, current_worker_graph_ids={0},
+                           plan=[WalkStep(DECODE_WALK)])
+    request = RequestData(
+        persist_signals={}, persist_signal_ref_cnt={}, worker_graph_to_workers={0: ["worker0"]},
+        all_worker_graph_ids={0}, max_output_tokens=model.get_max_output_tokens(iris_horizon=horizon),
+        random_seed=0, resource_configs={}, partition_states={
+            "default": PartitionState("default", "imagine", is_done=True), DECODER_PARTITION: state,
+        },
+    )
+    c.requests = {"rid": request}
+    api = object.__new__(PreprocessWorker)
+    api.received_chunk_counts = {"rid": {}}
+    counter = SimpleNamespace(tensor_manager=runtime.tensor_store)
+    minter = TensorUuidMinter("worker0")
+    pending = []
+    for frame in range(horizon):
+        _ingest(runtime, rid, [GraphEdge(next_node="image_decoder", name=name) for name in FRAME_STREAMS])
+        assert runtime.pop_rids("image_decoder", DECODE_WALK, [rid], check_ready=True)
+        signals = runtime.get_output_signals("image_decoder", DECODE_WALK)
+        values = {"frames": [torch.zeros(1, 64, 64, 3, dtype=torch.uint8)],
+                  "reward": [torch.zeros(1)], "ending": [torch.zeros(1, dtype=torch.bool)]}
+        stored = _store_outputs(runtime.tensor_store, minter, rid, values)
+        uuids = [stored[name][0] for name in signals]
+        out = runtime.complete_and_route_batch(RouteInput(
+            partition=DECODER_PARTITION, graph_walk=DECODE_WALK, node_name="image_decoder",
+            output_signals=signals, wg_ids=ParallelList([rid], [0]), tensors=uuids, num_tensors=[1] * len(signals),
+        ))
+        counts = StepExecutor._count_new_tokens(counter, out.new_token_output_idxs,
+                                                [rid] * len(signals), uuids, signals, list(range(len(signals))))
+        if frame == horizon - 1:
+            runtime.mark_partition_done(rid, DECODER_PARTITION)
+        runtime.send_outputs(SendInput(out.completion_id,
+            ParallelList([rid], [_fwd_info(DECODE_WALK, DECODER_PARTITION)]),
+            ParallelList([rid], [counts.get(rid, {})])))
+        messages = inboxes.take()
+        pending.extend(message.body for peer, message in messages if peer == "conductor")
+        results = [message.body for peer, message in messages if peer == "api_server"]
+        assert len(results) == 3
+        if frame < horizon - 1:
+            for result in results:
+                received = api.received_chunk_counts["rid"]
+                received[result.graph_edge.name] = received.get(result.graph_edge.name, 0) + 1
+        if not report_backlog or frame >= horizon - 2:
+            queued = [part for report in pending for part in c._process_worker_graphs_done(report)]
+            pending.clear()
+            for part in queued:
+                done = c._process_done_forward("rid", part)
+                assert done == (frame == horizon - 1), (frame, horizon, state.num_output_tokens)
+        if frame == horizon - 1:
+            assert request.output_chunk_counts == dict.fromkeys(values, horizon)
+            assert not api.received_final_chunks("rid", request.output_chunk_counts)
+            for result in results:
+                received = api.received_chunk_counts["rid"]
+                received[result.graph_edge.name] = received.get(result.graph_edge.name, 0) + 1
+            assert api.received_final_chunks("rid", request.output_chunk_counts)
+    assert state.is_done
+    runtime.remove_request(rid)
+    runtime.tensor_store.release_request(rid, force=True)
 
 
 @pytest.mark.parametrize("horizon", [1, 19, 20])

@@ -676,8 +676,15 @@ the actor-critic policy, training-only LPIPS and fixed mask/head-index buffers.
 The decoder emits ``frames`` as uint8 ``[1, 64, 64, 3]``, ``reward`` as float32
 ``[1]`` with value -1, 0 or 1, and ``ending`` as bool ``[1]``. Model-level
 ``postprocess`` serializes raw RGB, little-endian float32 and bool bytes; video
-rate is 15 fps. Only ``frames`` counts toward the output budget. All three nodes
-run FP32 without autocast or TF32 through engine-scoped precision settings.
+rate is 15 fps. RGB outputs do not set ``conductor_new_token``: that accounting
+counts tensor elements, so a frame would count as 12,288 tokens against a
+frame-valued limit. The request's rollout loop cap controls generation; the
+async decoder finishes on its terminal stream chunk. Output chunk counts still
+hold API completion until all three signals arrive. The CPU completion regression
+in ``test_iris_async_runtime.py`` drives real Rust routing, worker token counting,
+conductor advancement and API delivery accounting at horizons 1, 19 and 20,
+including a backlog of H-1 reports and completion before the last outputs arrive.
+All three nodes run FP32 without autocast or TF32 through engine-scoped precision settings.
 
 ``test_iris_submodules.py`` checks preparation, declarations, loading guards and
 serialization. ``test_iris_execution.py`` exercises actual state handles,
