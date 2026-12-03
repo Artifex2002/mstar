@@ -1,4 +1,20 @@
-# IRIS baseline Colab helpers
+# IRIS Colab qualification helpers
+
+The accepted baseline evidence is recorded in
+[`iris-t4-baseline-20261203.json`](../../docs/design/iris-t4-baseline-20261203.json):
+source/archive hashes, configuration, environment, passing qualification and
+measurements from the supplied T4 run. Raw benchmark trials remain in the hashed
+source ZIP; the committed record contains summaries and member hashes.
+
+Use [`iris_frame_colab.ipynb`](../../notebooks/iris_frame_colab.ipynb) for the next
+qualification. It retains the accepted baseline record, regenerates original IRIS
+reference controls, requires both frame CUDA cases without skips, and then checks
+the real `iris_frame` Rust server. The frame tests require 216 captured region
+graphs, audit actual replay, refuse eager fallback, compare all three rows against
+independent token rollouts, and exercise two slots, context refresh and handle
+reuse. Serving includes output counts, seed repeatability, concurrency,
+cancellation cleanup and recovery. Download the ZIP even after failure. This
+notebook performs no graph-speed comparison; frame GPU/serving results are pending.
 
 Open `notebooks/iris_baseline_colab.ipynb` on a Colab GPU runtime. It installs an
 isolated Python environment, builds the Rust extension and frontend, checks the
@@ -32,8 +48,9 @@ The test fixture re-ingests its real requests after capture allocates sampler
 buffers, matching production's warmup-before-ingestion order. Otherwise those
 requests have no master sampler row and captured planning reads default scalars
 (temperature 1, seed 0). CPU regressions check this mechanism and the corrected
-configured temperatures/seeds for all three samplers in both slots. Whether it
-explains a particular GPU token mismatch still requires the GPU rerun.
+configured temperatures/seeds for all three samplers in both slots. The corrected
+baseline passed GPU parity, strict replay and the diagnostic matrix in the
+accepted record above; new environments require their own qualification.
 
 `test_iris_capture_diagnostics.py` separately compares four execution paths:
 
@@ -76,4 +93,5 @@ Timing uses `benchmark.iris_graphs` and `benchmark.worker_phases`. Start/stop
 servers through `.claude/skills/benchmarking/scripts/server.sh`. Throughput runs
 disable phase instrumentation; a separate server run collects phase timing.
 Report the hardware, package versions, commit, workloads and raw trials together.
-Colab GPU tests and measurements remain unverified until the notebook is run.
+The accepted record establishes baseline results on its T4 allocation. Other
+graphs and new environments need their own qualification and matched measurement.

@@ -33,8 +33,9 @@ def test_idle_requires_conductor_drain_and_matching_kv_pages():
         snapshot("mstar_requests_in_flight 0\n")
 
 
-def test_colab_code_cells_parse_and_are_unexecuted():
-    path = ROOT / "notebooks/iris_baseline_colab.ipynb"
+@pytest.mark.parametrize("filename", ["iris_baseline_colab.ipynb", "iris_step5_cuda.ipynb", "iris_frame_colab.ipynb"])
+def test_colab_code_cells_parse_and_are_unexecuted(filename):
+    path = ROOT / "notebooks" / filename
     assert path.is_file()
     notebook = json.loads(path.read_text())
     assert notebook["nbformat"] == 4
@@ -45,8 +46,9 @@ def test_colab_code_cells_parse_and_are_unexecuted():
             ast.parse("".join(cell["source"]))
 
 
-def test_junit_acceptance_requires_expected_cases_and_no_skips(tmp_path):
-    notebook = json.loads((ROOT / "notebooks/iris_baseline_colab.ipynb").read_text())
+@pytest.mark.parametrize("filename", ["iris_baseline_colab.ipynb", "iris_frame_colab.ipynb"])
+def test_junit_acceptance_requires_expected_cases_and_no_skips(tmp_path, filename):
+    notebook = json.loads((ROOT / "notebooks" / filename).read_text())
     function = next(node for cell in notebook["cells"] if cell["cell_type"] == "code"
                     for node in ast.parse("".join(cell["source"])).body
                     if isinstance(node, ast.FunctionDef) and node.name == "junit_ok")
@@ -65,7 +67,7 @@ def test_junit_acceptance_requires_expected_cases_and_no_skips(tmp_path):
 
 
 def test_colab_installs_sampler_dependency_and_preflights_before_rust_build():
-    for filename in ("iris_baseline_colab.ipynb", "iris_step5_cuda.ipynb"):
+    for filename in ("iris_baseline_colab.ipynb", "iris_step5_cuda.ipynb", "iris_frame_colab.ipynb"):
         notebook = json.loads((ROOT / "notebooks" / filename).read_text())
         code = "\n".join("".join(cell["source"]) for cell in notebook["cells"] if cell["cell_type"] == "code")
         calls = [node for node in ast.walk(ast.parse(code)) if isinstance(node, ast.Call)
@@ -78,7 +80,7 @@ def test_colab_installs_sampler_dependency_and_preflights_before_rust_build():
         ))
         packages = {arg.value for arg in dependency_call.args[0].elts if isinstance(arg, ast.Constant)}
         assert {"torch==2.10.0", "torchvision==0.25.0", "torchaudio==2.10.0"} <= packages
-        if filename == "iris_baseline_colab.ipynb":
+        if filename != "iris_step5_cuda.ipynb":
             smoke = next(call for call in calls if any(isinstance(arg, ast.Name) and arg.id == "sampling_preflight_code"
                                                        for arg in call.args[0].elts))
             rust = next(call for call in calls if any(isinstance(arg, ast.Constant) and arg.value == "develop"
@@ -107,3 +109,47 @@ def test_diagnostics_run_after_acceptance_failure_and_cannot_replace_acceptance(
         namespace["STATE"] = dict.fromkeys(checks, True) | {missing: False}
         exec(compile(module, "notebook-ready-gate", "exec"), namespace)
         assert not namespace["GPU_READY"]
+
+
+def test_frame_notebook_requires_all_gpu_controls_and_serves_the_frame_model():
+    notebook = json.loads((ROOT / "notebooks/iris_frame_colab.ipynb").read_text())
+    tree = ast.parse("\n".join("".join(c["source"]) for c in notebook["cells"] if c["cell_type"] == "code"))
+    assignments = {node.targets[0].id: node for node in tree.body if isinstance(node, ast.Assign)
+                   and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name)}
+    frame_call = assignments["FRAME_EXIT"].value
+    assert isinstance(frame_call, ast.Call) and frame_call.func.id == "run"
+    assert "test/modular/test_iris_frame_cuda.py" in ast.unparse(frame_call)
+    ready = assignments["GPU_READY"]
+    checks = ("gpu_preflight", "cpu_prerequisites", "baseline_gpu_reference", "baseline_capture", "frame_capture")
+    module = ast.Module(body=[ready], type_ignores=[])
+    namespace = {"STATE": dict.fromkeys(checks, True)}
+    exec(compile(module, "frame-gpu-gate", "exec"), namespace)
+    assert namespace["GPU_READY"]
+    for missing in checks:
+        namespace["STATE"] = dict.fromkeys(checks, True) | {missing: False}
+        exec(compile(module, "frame-gpu-gate", "exec"), namespace)
+        assert not namespace["GPU_READY"]
+    config_code = ast.literal_eval(assignments["config_code"].value)
+    assert 'Path("configs/iris_frame.yaml")' in config_code
+    server = next(node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == "server")
+    launches = [node for node in ast.walk(server) if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+                and node.func.id == "run" and isinstance(node.args[0], ast.List)]
+    command = next(node.args[0].elts for node in launches if any(isinstance(arg, ast.Constant) and arg.value == "start"
+                                                              for arg in node.args[0].elts))
+    strings = [arg.value for arg in command if isinstance(arg, ast.Constant)]
+    assert strings[strings.index("serve") + 1] == "iris_frame"
+    # Final acceptance is recomputed from the stage results, never a cached pass.
+    final = next(node for node in tree.body if isinstance(node, ast.Assign)
+                 and isinstance(node.targets[0], ast.Subscript) and isinstance(node.targets[0].slice, ast.Constant)
+                 and node.targets[0].slice.value == "all_checks_passed")
+    checklist = next(node for node in tree.body if isinstance(node, ast.Assign)
+                     and isinstance(node.targets[0], ast.Subscript) and isinstance(node.targets[0].slice, ast.Constant)
+                     and node.targets[0].slice.value == "frame_checklist")
+    module = ast.Module(body=[checklist, final], type_ignores=[])
+    namespace = {"STATE": dict.fromkeys((*checks, "serving"), True)}
+    exec(compile(module, "frame-final-gate", "exec"), namespace)
+    assert namespace["STATE"]["all_checks_passed"]
+    for missing in (*checks, "serving"):
+        namespace["STATE"] = dict.fromkeys((*checks, "serving"), True) | {missing: False}
+        exec(compile(module, "frame-final-gate", "exec"), namespace)
+        assert not namespace["STATE"]["all_checks_passed"]

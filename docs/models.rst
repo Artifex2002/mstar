@@ -61,7 +61,7 @@ Registry keys live in ``mstar/model/registry.py`` (``MODEL_REGISTRY`` / ``HF_MOD
      - Frozen DreamerV3 policy integration under development; inference is not implemented yet.
    * - ``iris`` *(Experimental)*
      - ``eloialonso/iris`` (``pretrained_models/Breakout.pt``)
-     - FP32 Breakout rollout with compatible-row batching and capture declarations; CUDA validation pending.
+     - FP32 Breakout rollout; CUDA replay and Rust serving qualified on a Colab Tesla T4 for the recorded workloads.
    * - ``iris_split`` *(Experimental)*
      - Same pinned Breakout checkpoint as ``iris``.
      - Controlled graph experiment: separately scheduled backbone and prediction heads/samplers; CUDA validation pending.
@@ -610,7 +610,9 @@ paged and ragged attention backends. All three nodes batch compatible rows, up t
 ``model_kwargs.max_batch_size`` (4 by default), and declare whole-forward captures
 at batch sizes 1, 2 and 4. ``enable_cuda_graphs: false`` retains batched eager
 execution. Compilation remains disabled; parallel execution is unsupported.
-CUDA capture/replay acceptance is pending a GPU run, not established by CPU tests.
+CUDA reference parity, capture/replay and Rust serving passed on a Colab Tesla T4
+at ``b9cb16ae`` for the recorded Breakout workloads. The evidence below gives the
+environment, workload and limits of that qualification.
 
 The ``imagine`` walk has three nodes::
 
@@ -712,7 +714,15 @@ pass. The downloaded ZIP contains logs, JUnit, provenance, the reference fixture
 and timing results, excluding checkpoint weights. This notebook targets ``iris``;
 the other graph variants still need their own acceptance and served runs.
 
-Both Colab notebooks install ``flashinfer-python==0.6.14`` for their pinned CUDA
+The :download:`accepted T4 baseline record <design/iris-t4-baseline-20261203.json>`
+preserves the source archive and member hashes, environment and configuration,
+115 CPU checks, six GPU checks, serving/cancellation cleanup, 360 successful
+measured requests and a separate worker-phase summary. It covers horizons 1, 19
+and 20 and client concurrency 1, 2 and 4, with two fresh-server benchmark runs.
+It qualifies the baseline on that allocation, not the other graph variants or a
+comparative speedup.
+
+The Colab notebooks install ``flashinfer-python==0.6.14`` for their pinned CUDA
 12.8 environment: the CUDA sampler imports it even with ``torch_static`` attention.
 The baseline notebook preflights eager and graph-compatible sampling at vocabularies
 2, 3 and 512 before building Rust or running the longer acceptance tests.
@@ -879,11 +889,22 @@ the benchmark isolates scheduling granularity, not identical instruction traces.
 token-scheduled baseline on CPU, with reordered batched rows and context refresh.
 CPU sampling uses the existing greedy substitute. It also checks mixed-schedule
 batch rejection and real Rust routing at horizons 1, 19 and 20.
-``test_iris_frame_cuda.py`` requires every region bucket to capture and compares
-greedy and seeded stochastic execution with padded/reordered rows and slot reuse.
+``test_iris_frame_cuda.py`` requires all 216 region graphs to capture, counts actual
+replays and rejects eager fallback. Both greedy and seeded stochastic cases compare
+all three real rows with independent token-scheduled rollouts over 20 frames, then
+recycle a request handle. They check 342 padded replays and 18 fresh-request replays,
+context counters, RGB pixels, rewards and ending flags.
 Run both CUDA acceptance cases without skips before timing::
 
    python -m pytest test/modular/test_iris_frame_cuda.py -vv -s --timeout=900
+
+``notebooks/iris_frame_colab.ipynb`` runs original-reference and baseline capture
+controls plus the frame CUDA cases, then launches ``iris_frame`` through the Rust
+frontend. Serving checks cover exact output counts at horizons 1, 19 and 20,
+repeated seeds, concurrent requests, observed cancellation, KV/API/conductor
+cleanup and recovery. Failed or skipped gates cannot pass qualification. The ZIP
+includes the accepted baseline record and fresh logs/results; this notebook does
+not run comparative benchmarks. Frame GPU and serving results remain pending.
 
 Use the same HTTP benchmark procedure as the other arms, serving ``iris_frame``
 with ``configs/iris_frame.yaml`` and client ``--label frame``. Record fresh result
