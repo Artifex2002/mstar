@@ -1,5 +1,18 @@
 # IRIS Colab qualification helpers
 
+The [four-way T4 evidence record](../../docs/design/iris-fourway-t4-20261203.json)
+preserves all 1,440 measured request records, comparison metrics, deployment
+configs, environment, qualification summaries and weighted phase summaries from
+`iris-fourway-results-20261203T204125Z-756011.zip`. It identifies the original ZIP
+and every member by SHA256; large raw logs, phase windows and output arrays remain
+in that archive. All measured requests completed, with 19,200 frames and zero
+failures. `iris_frame` had the highest throughput across the nine tested workloads.
+This is captured FP32 Breakout on one T4 allocation with two fresh-server rounds.
+Concurrent RGB hash differences also occur between baseline restarts; hashes do
+not establish pixel-error magnitude. Capturing concurrent arrays with same-code
+controls is the next correctness check. Async first-frame delay and a paired
+eager/captured comparison on one allocation remain investigation work.
+
 [`iris_fourway_benchmark_colab.ipynb`](../../notebooks/iris_fourway_benchmark_colab.ipynb)
 compares all four graphs from qualified revision `c02fa41b` in one GPU allocation.
 It pins the existing CUDA environment, checks matched configs and untimed ordered

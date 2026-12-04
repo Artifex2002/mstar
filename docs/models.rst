@@ -64,13 +64,13 @@ Registry keys live in ``mstar/model/registry.py`` (``MODEL_REGISTRY`` / ``HF_MOD
      - FP32 Breakout rollout; CUDA replay and Rust serving qualified on a Colab Tesla T4 for the recorded workloads.
    * - ``iris_split`` *(Experimental)*
      - Same pinned Breakout checkpoint as ``iris``.
-     - Controlled graph experiment: separately scheduled backbone and prediction heads/samplers; CUDA validation pending.
+     - Controlled graph experiment: separately scheduled backbone and prediction heads/samplers; qualified on recorded T4 workloads.
    * - ``iris_async`` *(Experimental)*
      - Same pinned Breakout checkpoint as ``iris``.
-     - Controlled graph experiment: independent, streamed image decoding; CUDA validation pending.
+     - Controlled graph experiment: independent, streamed image decoding; qualified on recorded T4 workloads.
    * - ``iris_frame`` *(Experimental)*
      - Same pinned Breakout checkpoint as ``iris``.
-     - Controlled graph experiment: one scheduled world-model step per complete frame; CUDA validation pending.
+     - Controlled graph experiment: one scheduled world-model step per complete frame; qualified on recorded T4 workloads.
    * - ``glm5_next``
      - ``zai-org/GLM-5.3-Flash``
      - GLM-5.3-Flash (320B/18B): hybrid KDA linear-attention + MLA MoE causal
@@ -719,7 +719,7 @@ API/conductor/KV metrics. It then records client measurements and a separate
 worker-phase run. Each stage has its own result; missing/skipped stages do not
 pass. The downloaded ZIP contains logs, JUnit, provenance, the reference fixture
 and timing results, excluding checkpoint weights. This notebook targets ``iris``;
-the other graph variants still need their own acceptance and served runs.
+each graph variant uses its own acceptance and served checks, described below.
 
 The :download:`accepted T4 baseline record <design/iris-t4-baseline-20261203.json>`
 preserves the source archive and member hashes, environment and configuration,
@@ -775,7 +775,8 @@ observed cancellation, cleanup and recovery. Ordered pixels allow one uint8 unit
 rewards and ending flags are exact. Reference and actual arrays are included in
 the ZIP. One failed arm does not suppress the other arm's results. Servers run
 sequentially on port 8200; use a separate GPU runtime from another running notebook.
-This is qualification, not a comparative benchmark. GPU/serving results remain pending.
+This is qualification, not a comparative benchmark. The recorded T4 runs at
+``c02fa41b`` passed these CUDA and serving checks; their summaries are retained below.
 
 ``notebooks/iris_fourway_benchmark_colab.ipynb`` runs the controlled four-way
 comparison at qualified revision ``c02fa41b``. It checks matched configs and
@@ -784,6 +785,48 @@ concurrency 1/2/4 with warmup and reversed fresh-server rounds, then collects
 worker phases in separate runs. Raw trials, restart ranges, configs and provenance
 are retained in the downloadable ZIP. Missing or failed cells cannot complete
 the comparison. Captured execution is the default; eager mode is a separate run.
+
+The :download:`recorded four-way T4 results <design/iris-fourway-t4-20261203.json>`
+retain all 1,440 measured request records (19,200 frames, zero failures), the
+36 comparison rows, exact configs, environment, qualification summaries, phase
+summaries and source/archive/member hashes. This used revision ``c02fa41b`` and
+two fresh-server rounds per graph on one Tesla T4, with FP32, SHM and capture enabled.
+Large raw server logs, phase-window records and output arrays remain in the
+original ZIP, identified by the record's member hashes.
+
+.. list-table:: Captured throughput at horizon 20 (median across two server runs, frames/s)
+   :header-rows: 1
+
+   * - Graph
+     - Concurrency 1
+     - Concurrency 2
+     - Concurrency 4
+   * - ``iris``
+     - 16.19
+     - 19.26
+     - 42.92
+   * - ``iris_split``
+     - 8.61
+     - 8.75
+     - 12.81
+   * - ``iris_async``
+     - 16.52
+     - 16.51
+     - 28.87
+   * - ``iris_frame``
+     - 36.62
+     - 37.48
+     - 67.75
+
+``iris_frame`` had the highest throughput in all nine tested horizon/concurrency
+settings. These results do not establish the cause of the differences or predict
+other hardware or checkpoints. Concurrent RGB hashes differ for some measured
+seeds, including 10/180 baseline requests between restarts; rewards and ending
+hashes match. The measured concurrent requests retained hashes rather than pixel
+arrays, so their pixel-error magnitude and tolerance parity remain unverified.
+The ordered serving controls passed. Next work is to retain concurrent arrays
+with baseline-versus-baseline controls, trace async's delayed first frame, and
+measure eager/captured modes together on one allocation with more restarts.
 
 For a controlled HTTP benchmark, first pass CUDA acceptance, then follow
 ``.claude/skills/benchmarking/SKILL.md``: activate the environment, start/stop servers
@@ -876,8 +919,10 @@ kernels or a speedup. On rank zero the stages still share a worker and GPU.
 Additional stream routing, snapshots, buffering and different batch formation
 are part of the treatment. Moving the decoder to another rank is a separate
 hardware experiment. This variant assumes supplied actions: an actor that needs
-decoded pixels to choose the next action would restore that dependency. CUDA and
-end-to-end performance validation remain pending; no speedup is claimed.
+decoded pixels to choose the next action would restore that dependency. Recorded
+CUDA and served checks passed on the T4; the four-way measurements above cover
+this deployment only and do not show a consistent concurrent throughput benefit
+for this arm.
 
 IRIS complete-frame experiment (``iris_frame``)
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -937,14 +982,15 @@ frontend. Serving checks cover exact output counts at horizons 1, 19 and 20,
 repeated seeds, concurrent requests, observed cancellation, KV/API/conductor
 cleanup and recovery. Failed or skipped gates cannot pass qualification. The ZIP
 includes the accepted baseline record and fresh logs/results; this notebook does
-not run comparative benchmarks. Frame GPU and serving results remain pending.
+not run comparative benchmarks. The recorded T4 frame run passed these CUDA
+and serving checks; its summary is retained in the four-way evidence record above.
 
 Use the same HTTP benchmark procedure as the other arms, serving ``iris_frame``
 with ``configs/iris_frame.yaml`` and client ``--label frame``. Record fresh result
 paths for all four arms, the same image/actions/seeds/horizon, concurrency and
 warmup, and compare both client latency/throughput and worker phase timings.
-Full served integration and CUDA/performance validation remain pending; CPU
-parity and fewer scheduled calls are not evidence of a speedup.
+Qualification and benchmark evidence for the recorded T4 workloads appear above.
+CPU parity and fewer scheduled calls alone do not establish a speedup.
 
 GLM-5.2 / GLM-5.3-Flash (``glm52``, ``glm5_next``)
 --------------------------------------------------
