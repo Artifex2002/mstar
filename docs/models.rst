@@ -828,6 +828,20 @@ The ordered serving controls passed. Next work is to retain concurrent arrays
 with baseline-versus-baseline controls, trace async's delayed first frame, and
 measure eager/captured modes together on one allocation with more restarts.
 
+``notebooks/iris_evaluation_colab.ipynb`` collects that next evaluation evidence:
+concurrent arrays and baseline controls, original-IRIS versus real Engine
+eager/captured standalone timings, paired serial-graph HTTP timings, exact
+encoder/world/decoder call counts, PyTorch peak memory, separate worker phases
+and sampled device-wide memory. All arms omit the discarded initial reconstruction.
+The numerical gate compares pixels within one uint8 unit and reward/end values
+exactly; failures retain arrays and block HTTP timing. A separate greedy/reference
+gate precedes standalone timing with temperature-one categorical sampling;
+different sampler algorithms need not produce identical seeded trajectories.
+Standalone timing includes reset/admission, inference, per-frame CPU output and
+teardown, excluding loading/capture/warmup. Device-wide sampled memory is not
+PyTorch allocator peak memory. Full stage matrices must pass; local CPU checks
+do not establish GPU results or scheduling causality.
+
 For a controlled HTTP benchmark, first pass CUDA acceptance, then follow
 ``.claude/skills/benchmarking/SKILL.md``: activate the environment, start/stop servers
 through its ``scripts/server.sh``, use the same GPU and transport, and retain logs.

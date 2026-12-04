@@ -1,5 +1,30 @@
 # IRIS Colab qualification helpers
 
+[`iris_evaluation_colab.ipynb`](../../notebooks/iris_evaluation_colab.ipynb)
+collects the remaining IRIS-only evaluation evidence. It omits initial
+reconstruction consistently, retains concurrent output arrays for seeds 900–919
+with fresh baseline controls, and checks pixel error against the existing
+one-unit tolerance. A separate reference/greedy gate precedes three fresh-process
+rounds of original-IRIS versus real M* Engine eager/captured B=1 timings. Each
+standalone sample audits encoder/world/decoder calls and PyTorch peak memory;
+timing includes reset/admission, inference, per-frame CPU outputs and teardown.
+Loading, capture, warmup and diagnostic file writes are excluded. Original IRIS
+inference modules are unmodified; its supplied-action adapter skips the unused
+initial decode. Stochastic samplers have the same temperature-one categorical
+policy but different algorithms; seeded trajectories are not claimed identical.
+
+Paired HTTP eager/captured timings use the serial `iris` graph on the same GPU
+allocation and require the concurrent pixel checks to pass. Separate four-graph
+worker-phase runs and device-memory CSVs support scheduling/batching analysis.
+Sampled device-wide memory includes startup and is distinct from PyTorch allocator
+peaks. Configured cache/pool capacities are retained, not normalized to equal
+allocator budgets. A failed numerical gate retains its arrays and cannot mark
+the study complete. Disabled stages remain incomplete. Download the final ZIP
+even after an earlier failure. Local CPU checks exercise the production Engine
+and the pinned reference adapter; CUDA timing/capture acceptance still needs the
+Colab run. Phase evidence may require additional queue/readiness tracing before
+attributing a performance difference to a mechanism.
+
 The [four-way T4 evidence record](../../docs/design/iris-fourway-t4-20261203.json)
 preserves all 1,440 measured request records, comparison metrics, deployment
 configs, environment, qualification summaries and weighted phase summaries from
