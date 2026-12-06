@@ -672,4 +672,20 @@ Fix: swap in Mooncake's CUDA 13 build, which installs the same ``mooncake`` pack
 Both wheels install the same files, so installing an extra again puts the CUDA 12 build back.
 Repeat the swap afterwards.
 
+Optional IRIS profiling notebook
+--------------------------------
+
+``notebooks/iris_profiling_colab.ipynb`` installs its own pinned CUDA environment,
+including Matplotlib for report figures. It builds the normal Rust frontend and
+an additional diagnostic binary with ``cargo build --release --manifest-path
+rust/server/Cargo.toml --features profiling``. The optional feature records local
+HTTP-body-yield events and is disabled in ordinary builds.
+
+The notebook discovers Nsight Systems or attempts NVIDIA's CLI-only installation
+from its signed package repository. This does not install a GPU driver or replace
+PyTorch CUDA. Colab permissions may still prevent tracing; a real-worker pilot
+must pass and missing GPU evidence remains incomplete. See
+``benchmark/iris_profiling/README.md`` for the protocol and prerequisites. These
+are optional evaluation tools, not dependencies of normal M* serving.
+
 Next: :doc:`quickstart`.

@@ -876,6 +876,25 @@ the boundary, then inspect batch sizes in the phase logs at higher concurrency.
 For eager comparisons, disable ``enable_cuda_graphs`` in both paired configs;
 do not compare one captured arm with one eager arm.
 
+Four-graph profiling evaluation
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+``notebooks/iris_profiling_colab.ipynb`` runs the follow-up mechanism study on a
+fresh T4 allocation. It pins the diagnostic source and matched deployment,
+rechecks CUDA/concurrent numerical parity, rotates fresh performance controls,
+and collects worker phases, actual replay batch geometry, bounded frame-delivery
+events and separate Nsight graph/kernel traces. Short unprofiled controls match
+the trace workloads for instrumentation-overhead comparisons. A worker-process
+pilot and a full stage matrix reject missing or uncorrelated GPU evidence.
+
+The ordinary Rust frontend has profiling compiled out; the optional
+``profiling`` Cargo feature records local HTTP-body-yield events without changing
+payloads. The benchmark bootstrap enables worker observers only for the study.
+There are no model/scheduling/resource-policy changes. New GPU collection remains
+unverified until the notebook runs; CPU checks validate the collectors and gates.
+See ``benchmark/iris_profiling/README.md`` for measurement boundaries, artifacts
+and interpretation limits. Missing evidence stays incomplete in the final ZIP.
+
 IRIS async-decoder experiment (``iris_async``)
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 

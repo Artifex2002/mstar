@@ -5,6 +5,11 @@ edition = "2021"
 license = "Apache-2.0"
 publish = false
 
+[features]
+# Local benchmark control sockets and HTTP-body-yield timestamps. Disabled in
+# ordinary builds; no request/response fields or serving decisions change.
+profiling = []
+
 [[bin]]
 name = "mstar-server"
 path = "src/main.rs"

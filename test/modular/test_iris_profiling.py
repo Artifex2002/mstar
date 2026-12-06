@@ -1,0 +1,419 @@
+"""Profiling must preserve execution and reject missing/uncorrelated evidence."""
+
+import json
+import sqlite3
+import threading
+import time
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+from benchmark.iris_profiling import probe
+from benchmark.iris_profiling.analysis import MODELS, analyze_events, checklist, valid_client
+from benchmark.iris_profiling.control import Recorder, command
+from benchmark.iris_profiling.nsight import analyze_sqlite, interval_union
+from benchmark.iris_profiling.phases import summarize
+from benchmark.iris_profiling.report import joined_timeline, matched_overhead
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def client(h=1):
+    return {
+        "horizon": h,
+        "requested": 1,
+        "completed": 1,
+        "failed": 0,
+        "frames": h,
+        "trials": [
+            {
+                "index": 0,
+                "request_id": "wire",
+                "counts": dict.fromkeys(("video_frame", "scalar", "tensor"), h),
+                "received_ns": [1000 + i * 1000 for i in range(h)],
+                "first_frame_s": 0.1,
+                "total_s": 0.2,
+            }
+        ],
+    }
+
+
+def events(model, h=1):
+    worker = {
+        "mode": "events",
+        "events": [],
+        "started": {"cpu_ns": 0},
+        "ended": {"cpu_ns": 1000},
+        "dropped": 0,
+        "errors": [],
+    }
+    frontend = {"events": []}
+    stamp = 0
+
+    def add(name, node, frame, tick=0, **extra):
+        nonlocal stamp
+        stamp += 1
+        value = {
+            "event": name,
+            "t_ns": stamp,
+            "node": node,
+            "request_ids": ["wire"],
+            "frames": [frame],
+            "ticks": [tick],
+            "spans": [1],
+            "kinds": ["observation"],
+            "batch_id": f"{node}-{frame}-{tick}",
+            **extra,
+        }
+        worker["events"].append(value)
+
+    def execute(node, frame, tick=0):
+        add("selected", node, frame, tick)
+        add("engine_begin", node, frame, tick)
+        if node != "world_model" or model != "iris_frame":
+            add("whole_replay", node, frame, tick, padded_rows=1)
+        add("gpu_done_observed", node, frame, tick)
+
+    execute("image_encoder", 0)
+    for frame in range(h):
+        calls = 18 if frame % 19 == 0 else 17
+        for tick in range(1 if model == "iris_frame" else calls):
+            execute("world_model", frame, tick)
+            if model == "iris_split":
+                execute("world_heads", frame, tick)
+        if model == "iris_frame":
+            for i in range(calls):
+                add(
+                    "region_resolved",
+                    "world_model",
+                    frame,
+                    region=f"epoch_{frame // 19}_observation_{i}",
+                    real_rows=1,
+                    padded_rows=1,
+                    captured=True,
+                )
+        if model == "iris_async":
+            for signal in ("frame_codes", "frame_reward_class", "frame_ending_class"):
+                stamp += 1
+                worker["events"].append(
+                    {
+                        "event": "stream_arrival_observed",
+                        "t_ns": stamp,
+                        "request_id": "wire",
+                        "frame": frame,
+                        "signal": signal,
+                    }
+                )
+            stamp += 1
+            worker["events"].append(
+                {"event": "decoder_ready_observed", "t_ns": stamp, "request_id": "wire", "frame": frame}
+            )
+        execute("image_decoder", frame)
+        add("output_registered", "image_decoder", frame)
+        stamp += 1
+        frontend["events"].append(
+            {"event": "api_body_yield", "t_ns": stamp, "request_id": "wire", "index": frame, "modality": "video_frame"}
+        )
+    return worker, frontend
+
+
+@pytest.mark.parametrize("model", MODELS)
+@pytest.mark.parametrize("h", [1, 20])
+def test_real_work_counts_and_frame_correlation(model, h):
+    w, f = events(model, h)
+    report = analyze_events(w, f, client(h), model)
+    assert report["passed"], report["issues"]
+    assert report["logical_counts"]["world_model"] == (h if model == "iris_frame" else 17 * h + (h + 18) // 19)
+    assert len(report["timeline"]) == h
+    assert report["timeline"][-1]["decoder_batch_id"]
+    if model == "iris_split":
+        assert report["timeline"][0]["producer_batch_id"].startswith("world_heads-")
+
+
+@pytest.mark.parametrize("damage", ["missing_row", "missing_replay", "missing_frontend", "dropped", "observer_error"])
+def test_partial_observation_cannot_pass(damage):
+    w, f = events("iris")
+    if damage == "missing_row":
+        w["events"] = [r for r in w["events"] if not (r["event"] == "engine_begin" and r["node"] == "image_encoder")]
+    if damage == "missing_replay":
+        w["events"] = [r for r in w["events"] if r["event"] != "whole_replay"]
+    if damage == "missing_frontend":
+        f["events"] = []
+    if damage == "dropped":
+        w["dropped"] = 1
+    if damage == "observer_error":
+        w["errors"] = ["metadata failed"]
+    assert not analyze_events(w, f, client(), "iris")["passed"]
+
+
+def state():
+    def entries(keys):
+        return [{"key": list(key), "passed": True} for key in keys]
+
+    s = {"concurrency": [1, 4], "baseline_rounds": 5, "phase_rounds": 3, "trace_rounds": 2}
+    pairs = [(m, c) for m in MODELS for c in (1, 4)]
+    return {
+        "settings": s,
+        "shutdowns": [{"graceful": True}],
+        "plain_correctness": True,
+        "prior_evidence": True,
+        "gpu_qualification": True,
+        "nsys_pilot": True,
+        "overhead_assessed": True,
+        "figures_generated": True,
+        "correctness": entries((p, m) for p in ("pre", "post") for m in MODELS),
+        **{
+            stage: entries((r, m, c) for r in range(rounds) for m, c in pairs if stage != "node" or c == 1)
+            for stage, rounds in [("baseline", 5), ("phases", 3), ("graph", 2), ("node", 2)]
+        },
+    }
+
+
+@pytest.mark.parametrize("stage", ["correctness", "baseline", "phases", "graph", "node"])
+@pytest.mark.parametrize("damage", ["missing", "failed", "duplicate"])
+def test_completion_requires_all_fresh_boot_repetitions(stage, damage):
+    s = state()
+    assert all(checklist(s).values())
+    if damage == "missing":
+        s[stage].pop()
+    elif damage == "failed":
+        s[stage][0]["passed"] = False
+    else:
+        s[stage][-1] = s[stage][0]
+    assert not all(checklist(s).values())
+
+
+def test_plain_control_pilot_and_clean_shutdown_are_required():
+    for flag in ("plain_correctness", "gpu_qualification", "nsys_pilot", "overhead_assessed"):
+        assert not all(checklist(state() | {flag: False}).values())
+    assert not all(checklist(state() | {"shutdowns": [{"graceful": False}]}).values())
+    bad = client()
+    bad["trials"][0]["counts"]["video_frame"] = 0
+    assert not valid_client(bad)
+
+
+def test_observer_calls_original_once_and_keeps_context_even_on_error(monkeypatch):
+    class Target:
+        def action(self, x):
+            seen.append(("original", x, recorder.local.meta))
+            return x + 2
+
+    recorder = SimpleNamespace(active=True, errors=[], local=threading.local())
+    recorder.local.meta = "outer"
+    monkeypatch.setattr(probe, "_recorder", recorder)
+    seen = []
+    probe._wrap(Target, "action", lambda *_: "inner", lambda *_: (_ for _ in ()).throw(ValueError("probe")), True)
+    assert Target().action(3) == 5
+    assert seen == [("original", 3, "inner")]
+    assert recorder.local.meta == "outer" and "ValueError" in recorder.errors[0]
+    recorder.active = False
+    assert Target().action(4) == 6
+    assert len(seen) == 2
+
+
+def test_metadata_uses_host_snapshot_and_wire_identity(monkeypatch):
+    monkeypatch.setenv("IRIS_PROFILE_MODEL", "iris")
+    info = SimpleNamespace(request_id="wire", dynamic_loop_iter_counts={"rollout_loop": 20})
+    snap = SimpleNamespace(dynamic_loop_iter_counts={"rollout_loop": 19, "token_loop": 0}, stream_chunks={})
+    batch = SimpleNamespace(
+        node_name="world_model",
+        request_ids=[7],
+        per_request_info={7: info},
+        per_request_input_metadata={7: snap},
+        step_context=SimpleNamespace(graph_walk="imagine"),
+    )
+    result = probe.metadata(batch)
+    assert result["request_ids"] == ["wire"] and result["frames"] == [19]
+    assert result["kinds"] == ["prime"] and result["spans"] == [16] and result["epochs"] == [1]
+    batch.node_name = "image_decoder"
+    snap.stream_chunks = {"frame_codes": SimpleNamespace(start_offset=4)}
+    assert probe.metadata(batch)["frames"] == [4]
+
+
+def test_control_is_bounded_private_and_rejects_bad_sequences(tmp_path):
+    recorder = Recorder(tmp_path, limit=2)
+    with pytest.raises(RuntimeError, match="No profiling cohort"):
+        command(recorder.socket_path, {"action": "stop"})
+    with pytest.raises(RuntimeError, match="Invalid profiling token"):
+        command(recorder.socket_path, {"action": "start", "token": "../escape"})
+    assert recorder.socket_path.stat().st_mode & 0o777 == 0o600
+    command(recorder.socket_path, {"action": "start", "token": "bounded"})
+    for _ in range(3):
+        recorder.record("test")
+    status = command(recorder.socket_path, {"action": "stop"})
+    doc = json.loads(Path(status["path"]).read_text())
+    assert status["events"] == 2 and doc["dropped"] == 1
+    assert doc["ended"]["mono_ns"] >= doc["started"]["mono_ns"]
+    assert doc["ended"]["cpu_ns"] >= doc["started"]["cpu_ns"]
+    command(recorder.socket_path, {"action": "start", "token": "reset"})
+    assert recorder.ready == {} and recorder.errors == []
+    command(recorder.socket_path, {"action": "stop"})
+
+
+def test_phase_windows_are_clipped_by_both_flush_boundaries_and_counts_survive(tmp_path, monkeypatch):
+    monkeypatch.setenv("TZ", "UTC")
+    time.tzset()
+    p = tmp_path / "phases.log"
+    p.write_text(
+        "\n".join(
+            f"2026-12-06 00:00:0{i} INFO Worker worker_0 phase-timing iter={i * 50} bs=4.00: "
+            "worker.schedule.cpu: p50=1.00ms p95=2.00ms mean=1.25ms n=50 | "
+            "rows.imagine#: p50=4.00 p95=4.00 mean=4.00 n=50"
+            for i in range(4)
+        )
+    )
+    start = 1796515200  # UTC 2026-12-06
+    # Derive clock from parser so this check remains about clipping, not a date constant.
+    from benchmark.worker_phases.phases import parse_line
+
+    start = parse_line(p.read_text().splitlines()[0]).ts
+    doc = summarize(p, start + 0.5, start + 3.1)
+    assert doc["records"] == 2
+    assert doc["count_fields"]["rows.imagine#"]["sum_estimate"] == 400
+    assert doc["phases"]["worker.schedule.cpu"]["mean_ms"] == 1.25
+
+
+def make_sqlite(path, wrong_pid=False, no_gpu=False, no_anchor=False):
+    pid = (999 if wrong_pid else 42) << 24
+    with sqlite3.connect(path) as c:
+        c.executescript("""CREATE TABLE StringIds(id INTEGER,value TEXT);
+        CREATE TABLE NVTX_EVENTS(start INTEGER,end INTEGER,globalTid INTEGER,text TEXT);
+        CREATE TABLE CUPTI_ACTIVITY_KIND_RUNTIME(start INTEGER,end INTEGER,globalTid INTEGER,
+        nameId INTEGER,correlationId INTEGER);
+        CREATE TABLE CUPTI_ACTIVITY_KIND_KERNEL(start INTEGER,end INTEGER,globalPid INTEGER,
+        correlationId INTEGER,graphNodeId INTEGER,demangledName INTEGER);
+        """)
+        c.executemany("INSERT INTO StringIds VALUES(?,?)", [(1, "cudaGraphLaunch"), (2, "my_kernel")])
+        if not no_anchor:
+            c.executemany(
+                "INSERT INTO NVTX_EVENTS VALUES(?,?,?,?)",
+                [
+                    (100, None, pid, "IRIS_SYNC:cohort:1100"),
+                    (300, None, pid, "IRIS_SYNC:cohort:1300"),
+                    (120, 180, pid, "IRIS_BATCH:batch"),
+                ],
+            )
+        c.execute("INSERT INTO CUPTI_ACTIVITY_KIND_RUNTIME VALUES(125,140,?,1,17)", [pid])
+        if not no_gpu:
+            c.execute("INSERT INTO CUPTI_ACTIVITY_KIND_KERNEL VALUES(150,200,?,17,4,2)", [pid])
+
+
+@pytest.mark.parametrize("damage", ["wrong_pid", "no_gpu", "no_anchor"])
+def test_nsight_pilot_rejects_client_only_or_empty_traces(tmp_path, damage):
+    path = tmp_path / "trace.sqlite"
+    make_sqlite(path, **{damage: True})
+    assert not analyze_sqlite(path, 42, "node")["passed"]
+
+
+def test_nsight_joins_launch_correlations_and_merges_gpu_intervals(tmp_path):
+    path = tmp_path / "trace.sqlite"
+    make_sqlite(path)
+    result = analyze_sqlite(path, 42, "node")
+    assert result["passed"], result["issues"]
+    assert result["gpu_by_batch"]["batch"]["start_ns"] == 1150
+    assert result["observed_kernel_active_fraction"] == 0.25
+    assert interval_union([(1, 4), (3, 6), (8, 12)], 2, 10) == 6
+    assert joined_timeline({"timeline": [{"producer_batch_id": "batch"}]}, result)[0]["producer_gpu_end"] == 1200
+
+
+def test_profiler_overhead_requires_matching_short_controls():
+    s = state()
+    control = {"requested": 40, "horizon": 20, "concurrency": 1, "frames_per_s": 40, "median_first_frame_ms": 50}
+    short = control | {"requested": 4}
+    s["baseline"] = [
+        {"key": [0, "iris", 1], "passed": True, "client": control, "short_control": {"passed": True, "client": short}}
+    ]
+    s["phases"] = []
+    s["node"] = []
+    s["graph"] = [{"key": [0, "iris", 1], "passed": True, "client": short | {"frames_per_s": 20}}]
+    rows = matched_overhead(s)
+    assert len(rows) == 1 and rows[0]["throughput_change_percent"] == -50
+    assert not rows[0]["within_5_percent_target"]
+    s["baseline"][0]["short_control"]["client"] = control
+    assert not matched_overhead(s)
+
+
+def test_empty_report_is_incomplete_and_can_be_read(tmp_path):
+    pytest.importorskip("matplotlib")
+    from benchmark.iris_profiling.report import generate
+
+    s = state() | {k: [] for k in ("baseline", "phases", "graph", "node")}
+    generate(tmp_path, s)
+    assert not s["overhead_assessed"] and not s["figures_generated"]
+    assert "INCOMPLETE" in (tmp_path / "report.html").read_text()
+
+
+def test_prior_evidence_is_audited_and_does_not_claim_new_profiles():
+    data = json.loads((ROOT / "docs/design/iris-evaluation-t4-20261205.json").read_text())
+    assert data["archive_crc_verified"] and data["stage_matrix_verified"]
+    assert data["concurrent_arrays"]["channels_over_tolerance"] == 0
+    assert data["concurrent_arrays"]["rewards_and_endings_exact"]
+    assert set(data["prior_phase_windows_by_model"]) == set(MODELS)
+    assert all(v["count_fields"] for v in data["prior_phase_windows_by_model"].values())
+
+
+def test_selected_speculation_can_be_declined_before_execution(monkeypatch):
+    monkeypatch.setenv("IRIS_PROFILE_MODEL", "iris")
+    snap = SimpleNamespace(dynamic_loop_iter_counts={"rollout_loop": 1, "token_loop": 17}, stream_chunks={})
+    batch = SimpleNamespace(
+        node_name="world_model",
+        request_ids=[7],
+        per_request_info={7: SimpleNamespace(request_id="wire")},
+        per_request_input_metadata={7: snap},
+        step_context=SimpleNamespace(graph_walk="imagine"),
+    )
+    assert probe.metadata(batch)["kinds"] == ["past_schedule"]
+    assert probe.metadata(batch)["spans"] == [0]
+
+
+def test_report_renders_correlated_figures_from_synthetic_evidence(tmp_path):
+    pytest.importorskip("matplotlib")
+    from benchmark.iris_profiling.report import generate
+
+    s = state() | {k: [] for k in ("baseline", "phases", "graph", "node")}
+    for model in MODELS:
+        w, f = events(model)
+        analysis = analyze_events(w, f, client(), model)
+        path = tmp_path / (model + "-cpu.json")
+        path.write_text(json.dumps(analysis))
+        gpu = {
+            "gpu_by_batch": {
+                b["batch_id"]: {
+                    "start_ns": b["engine_begin"],
+                    "end_ns": b["gpu_done_observed"],
+                    "activities": 1,
+                    "intervals_ns": [[b["engine_begin"], b["gpu_done_observed"]]],
+                }
+                for b in analysis["executions"]
+            },
+            "top_kernels": [],
+            "passed": True,
+        }
+        report = tmp_path / (model + ".nsys-rep")
+        report.with_suffix(".analysis.json").write_text(json.dumps(gpu))
+        result = {
+            "key": [0, model, 1],
+            "passed": True,
+            "worker_cpu_ms_per_frame": 0.1,
+            "client": {"frames_per_s": 4, "median_first_frame_ms": 10},
+            "events_analysis": str(path),
+            "nsight_report": str(report),
+        }
+        s["baseline"].append(result | {"nsight_report": None})
+        s["node"].append(result)
+    generate(tmp_path, s)
+    assert not s["overhead_assessed"]
+    assert (tmp_path / "figures/cpu_gpu_execution_excerpts.png").stat().st_size > 1000
+    assert (tmp_path / "execution_timeline.csv").exists()
+    assert "INCOMPLETE" in (tmp_path / "report.html").read_text()
+
+
+def test_stream_frame_identity_follows_registration_not_transport_arrival_order():
+    from collections import deque
+
+    buffer = SimpleNamespace(_num_buffer_writes=3, _tensor_ids_in_order=deque([(101, None), (102, None)]))
+    assert probe.arrival_offset(buffer, 102) == 4
+    assert probe.arrival_offset(buffer, 101) == 3
+    with pytest.raises(ValueError, match="registered ordinal"):
+        probe.arrival_offset(buffer, 103)

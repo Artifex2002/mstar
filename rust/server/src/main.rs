@@ -32,6 +32,8 @@ mod client_errors;
 mod generation_kwargs;
 mod media;
 mod protocol;
+#[cfg(feature = "profiling")]
+mod profiling;
 mod realtime;
 mod refusals;
 mod served_models;
@@ -107,6 +109,8 @@ async fn main() {
         println!("{sources}");
         return;
     }
+    #[cfg(feature = "profiling")]
+    profiling::init_from_args();
     let port: u16 = std::env::args()
         .nth(2)
         .and_then(|p| p.parse().ok())
@@ -1981,6 +1985,8 @@ async fn generate_finish(
             Ok(base) => base,
             Err((status, message)) => return detail_error(status, &message),
         };
+        #[cfg(feature = "profiling")]
+        let mut profile_counts = BTreeMap::<String, usize>::new();
         let body = base.flat_map(move |item| {
             let chunk = match item {
                 Out::Chunk(c) => c,
@@ -1992,12 +1998,22 @@ async fn generate_finish(
                     metadata: json!({"status": status}),
                 },
             };
+            #[cfg(feature = "profiling")]
+            let profile_modality = chunk.modality.clone();
             let pieces = if binary {
                 let (header, payload) = binary_frame(chunk);
                 vec![header, payload]
             } else {
                 vec![Bytes::from(ndjson_line(&chunk))]
             };
+            // This is when a serialized chunk is offered to the HTTP body,
+            // not proof of a kernel socket write or client receipt.
+            #[cfg(feature = "profiling")]
+            {
+                let index = profile_counts.entry(profile_modality.clone()).or_default();
+                profiling::event(&request_id, &profile_modality, *index);
+                *index += 1;
+            }
             futures::stream::iter(pieces.into_iter().map(Ok::<Bytes, Infallible>))
         });
         let media_type = if binary { BINARY_STREAM_MEDIA_TYPE } else { "application/x-ndjson" };

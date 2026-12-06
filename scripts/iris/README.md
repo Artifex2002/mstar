@@ -1,5 +1,14 @@
 # IRIS Colab qualification helpers
 
+[`iris_profiling_colab.ipynb`](../../notebooks/iris_profiling_colab.ipynb) runs the
+mechanism-focused four-graph study: fresh controls, worker phases, actual capture
+batch geometry, bounded frame-delivery events, Nsight graph/kernel traces and
+paired instrumentation-overhead checks. See the
+[profiling protocol and interpretation limits](../../benchmark/iris_profiling/README.md).
+A real-worker pilot and strict completion matrix keep missing GPU evidence visible.
+The notebook and collectors are locally CPU-tested; their new GPU collection still
+requires a Colab run.
+
 [`iris_evaluation_colab.ipynb`](../../notebooks/iris_evaluation_colab.ipynb)
 collects the remaining IRIS-only evaluation evidence. It omits initial
 reconstruction consistently, retains concurrent output arrays for seeds 900–919
