@@ -107,7 +107,11 @@ def analyze_sqlite(path, worker_pid, granularity):
                     api_batch[call.get("correlationId")] = batch_id
         gpu_by_batch = {}
         uncorrelated = 0
-        for event in kernels if kernels else graphs:
+        # Graph-level capture can contain both opaque captured graphs and
+        # visible eager staging kernels. Neither set may hide the other. Node
+        # mode uses individual kernels so graph spans do not fill their gaps.
+        correlated_activity = kernels + graphs if granularity == "graph" else kernels
+        for event in correlated_activity:
             batch_id = api_batch.get(event.get("correlationId"))
             if batch_id is None:
                 uncorrelated += 1
@@ -146,6 +150,7 @@ def analyze_sqlite(path, worker_pid, granularity):
             "token": token,
             "worker_pid": worker_pid,
             "granularity": granularity,
+            "per_batch_activity_source": "graph-and-kernel-spans" if granularity == "graph" else "kernel-intervals",
             "clock_offset_ns": offset,
             "clock_anchor_spread_ns": uncertainty,
             "window_ns": [lower + offset, upper + offset],

@@ -120,6 +120,31 @@ def _event(event, **extra):
     r.record(event, **(getattr(r.local, "meta", None) or {}), **extra)
 
 
+def profiled_frontend_launcher(popen, root, mode):
+    """Instrument serving argv only; preserve the launcher's no-argument probe.
+
+    find_server_binary runs [binary] to read its build fingerprint. Adding even
+    one flag turns that into a model name, starting an unintended server.
+    A real launch has binary, model, port, bridge directory and upload directory.
+    """
+    if mode == "identity":
+        return popen
+
+    def launch(args, *a, **kw):
+        serving = (
+            isinstance(args, (list, tuple))
+            and len(args) >= 5
+            and Path(str(args[0])).name.startswith("mstar-server")
+            and not str(args[1]).startswith("-")
+            and str(args[2]).isdigit()
+        )
+        if serving and "--profile-events-dir" not in args:
+            args = [*args, "--profile-events-dir", root]
+        return popen(args, *a, **kw)
+
+    return launch
+
+
 def install():
     global _installed
     if _installed:
@@ -128,16 +153,7 @@ def install():
     root = os.environ["IRIS_PROFILE_BOOT"]
     mode = os.environ.get("IRIS_PROFILE_MODE", "identity")
 
-    # The Python launcher starts the Rust frontend. Only diagnostic builds
-    # understand this local-control flag; ordinary serving receives no flag.
-    popen = subprocess.Popen
-
-    def launch(args, *a, **kw):
-        if mode != "identity" and isinstance(args, (list, tuple)) and "mstar-server" in Path(str(args[0])).name:
-            args = [*args, "--profile-events-dir", root]
-        return popen(args, *a, **kw)
-
-    subprocess.Popen = launch
+    subprocess.Popen = profiled_frontend_launcher(subprocess.Popen, root, mode)
 
     from mstar.worker.step_executor import GpuStepBody, StepExecutor
 

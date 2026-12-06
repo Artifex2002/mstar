@@ -4,6 +4,7 @@ import base64
 import csv
 import html
 import json
+import os
 import statistics
 from pathlib import Path
 
@@ -74,6 +75,10 @@ def joined_timeline(cpu, gpu):
 
 
 def generate(output, state):
+    # Colab exports an inline backend from its notebook environment. The
+    # isolated report interpreter need not have that module; matplotlib reads
+    # MPLBACKEND during import, before a later use("Agg") could fix it.
+    os.environ["MPLBACKEND"] = "Agg"
     import matplotlib
 
     matplotlib.use("Agg")

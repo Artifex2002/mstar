@@ -596,7 +596,7 @@ class Study:
         self.save()
         manifest = []
         for path in sorted(self.out.rglob("*")):
-            if path.is_file() and path.name != "manifest.json" and path.suffix not in (".sqlite", ".tmp"):
+            if path.is_file() and path != self.out / "manifest.json" and path.suffix not in (".sqlite", ".tmp"):
                 digest = hashlib.sha256()
                 with path.open("rb") as file:
                     for chunk in iter(lambda: file.read(1024 * 1024), b""):
@@ -638,6 +638,8 @@ def main():
         elif args.stage in ("pre", "post"):
             if not study.state.get("gpu_qualification"):
                 raise RuntimeError("GPU qualification did not pass")
+            if args.stage == "post" and not all(study.done("correctness", ("pre", model)) for model in MODELS):
+                raise RuntimeError("Pre-study numerical checks did not pass; post-study checks cannot proceed")
             study.correctness(args.stage)
         elif args.stage in ("baseline", "phases"):
             if not all(study.done("correctness", ("pre", model)) for model in MODELS):
@@ -659,6 +661,8 @@ def main():
         return 1
     study.save()
     print(json.dumps(study.state["checklist"], indent=2))
+    if args.stage in ("pre", "post"):
+        return int(not all(study.done("correctness", (args.stage, model)) for model in MODELS))
     stage_key = {
         "qualification": "gpu_qualification",
         "configure": "prior_evidence",

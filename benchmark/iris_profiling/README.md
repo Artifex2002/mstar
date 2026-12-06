@@ -138,3 +138,26 @@ References: [Nsight installation](https://docs.nvidia.com/nsight-systems/Install
 [User Guide](https://docs.nvidia.com/nsight-systems/UserGuide/),
 [analysis/export](https://docs.nvidia.com/nsight-systems/AnalysisGuide/), and the
 [worker phase interpretation guide](../worker_phases/README.md).
+
+## First profiling attempt: December 6, 2026
+
+The [audited attempt](../../docs/design/iris-profiling-t4-20261206-review.json)
+passed all ten CUDA qualification cases without skips. The unprofiled serial
+control completed 120 requests / 1,600 frames, independently checked from NPZ
+arrays. Instrumented checks stopped before measurements: the diagnostic launch
+hook appended its flag to the native binary's no-argument build probe, starting
+an unintended server and leaving a second recorder registration after timeout.
+The hook now changes only real serving argv; recorder identity checks stay strict.
+
+Report generation also failed because Colab's inherited inline Matplotlib backend
+was unavailable in the isolated interpreter. The report now chooses Agg before
+importing Matplotlib. Evidence hashing excludes only the root manifest, retaining
+nested correctness manifests. Correctness-stage failures return nonzero, and a
+failed pre-study gate blocks redundant post-study serving attempts.
+
+No timed profiling cohorts or Nsight pilot were collected in that attempt.
+The installed Nsight CLI was not shown to fail: its CUDA tracing remains untested.
+The corrected notebook needs a fresh run. The analysis also retains both opaque
+graph spans and visible staging kernels in graph mode; node mode uses kernel
+intervals so graph spans do not fill their gaps. Synthetic mixed-record tests
+check that distinction; new GPU traces are still required.

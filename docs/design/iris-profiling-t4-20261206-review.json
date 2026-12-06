@@ -1,0 +1,90 @@
+{
+  "archive": "iris-profiling-results-20261206T183340Z-fc536a.zip",
+  "sha256": "b32c55aa88e098eba49a2292aaae5c02e44fb2ae077778df0ef305a4f8fbfee1",
+  "source_commit": "22dd7f9c04bd709480f650e4dcf93e12d45c2d3e",
+  "notebook_commit": "cc6bca82d3b8efc33098dea2349ea4b2f4ae37be",
+  "uploaded_notebook_code_matches_published": true,
+  "archive_members": 357,
+  "zip_crc_verified": true,
+  "listed_manifest_entries": 350,
+  "listed_entries_verified": true,
+  "unmanifested_members": [
+    "correctness/unprofiled-h1-c1-correctness-unprofiled-0e30da/manifest.json",
+    "correctness/unprofiled-h1-c4-correctness-unprofiled-0e30da/manifest.json",
+    "correctness/unprofiled-h19-c1-correctness-unprofiled-0e30da/manifest.json",
+    "correctness/unprofiled-h19-c4-correctness-unprofiled-0e30da/manifest.json",
+    "correctness/unprofiled-h20-c1-correctness-unprofiled-0e30da/manifest.json",
+    "correctness/unprofiled-h20-c4-correctness-unprofiled-0e30da/manifest.json"
+  ],
+  "environment": {
+    "python": "3.12.3 (main, Aug 31 2026, 10:18:26) [GCC 13.3.0]",
+    "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+    "torch": "2.10.0+cu128",
+    "cuda": "12.8",
+    "triton": "3.6.0",
+    "flashinfer": "0.6.14",
+    "gpu": "Tesla T4",
+    "capability": [
+      7,
+      5
+    ],
+    "vram_bytes": 15637086208
+  },
+  "cuda_qualification": {
+    "name": "pytest",
+    "errors": "0",
+    "failures": "0",
+    "skipped": "0",
+    "tests": "10",
+    "time": "300.709",
+    "timestamp": "2026-12-06T18:51:11.836584+00:00",
+    "hostname": "e38a06f242ab"
+  },
+  "unprofiled_control": {
+    "requests_independently_checked": 120,
+    "frames_independently_checked": 1600,
+    "horizons": [
+      1,
+      19,
+      20
+    ],
+    "concurrency": [
+      1,
+      4
+    ],
+    "reward_classes_valid": true,
+    "frame_shapes_and_dtypes_valid": true,
+    "limitation": "This validates serving outputs, not a new cross-graph numerical comparison."
+  },
+  "instrumented_correctness_passes": 0,
+  "instrumented_correctness_attempts": 8,
+  "timed_cohorts": {
+    "baseline": 0,
+    "phases": 0,
+    "graph": 0,
+    "node": 0
+  },
+  "nsight_installed_version": "2025.3.1.0",
+  "cuda_trace_pilot_executed": false,
+  "graceful_shutdowns": 9,
+  "all_checks_passed": false,
+  "findings": [
+    {
+      "problem": "Recorder launch hook changed the no-argument build-fingerprint probe into a server launch.",
+      "evidence": "boots/correctness-pre-iris-04c9ab/server.log: binary invoked as [mstar-server-profile, --profile-events-dir, boot] timed out after 30 seconds; start.log identifies a different real frontend listener PID.",
+      "first_failure": "Expected one GPU worker and frontend recorder: [{'pid': 13945, 'role': 'worker', 'mode': 'events', 'socket': '/tmp/iris-profile-13945.sock', 'clock': 'CLOCK_MONOTONIC', 'start_mono_ns': 1699103807347, 'start_unix_ns': 1796583560065000023, 'limit': 500000}], [{'clock': 'CLOCK_MONOTONIC', 'mode': 'events', 'pid': 14145, 'role': 'frontend', 'socket': '/tmp/iris-profile-14145.sock'}, {'clock': 'CLOCK_MONOTONIC', 'mode': 'events', 'pid': 13722, 'role': 'frontend', 'socket': '/tmp/iris-profile-13722.sock'}]",
+      "fix": "Only append the control flag to real serving argv; preserve no-argument/help/source-hash invocations. Keep strict one-recorder checks."
+    },
+    {
+      "problem": "Colab MPLBACKEND leaked into the isolated plotting interpreter before matplotlib.use could execute.",
+      "evidence": "ValueError: Key backend: 'module://matplotlib_inline.backend_inline' is not a valid value for backend; supported values are ['gtk3agg', 'gtk3cairo', 'gtk4agg', 'gtk4cairo', 'macosx', 'nbagg', 'notebook', 'qtagg', 'qtcairo', 'qt5agg', 'qt5cairo', 'tkagg', 'tkcairo', 'webagg', 'wx', 'wxagg', 'wxcairo', 'agg', 'cairo', 'pdf', 'pgf', 'ps', 'svg', 'template']",
+      "fix": "Select MPLBACKEND=Agg before importing Matplotlib; do not install a notebook GUI backend into the report environment."
+    },
+    {
+      "problem": "Evidence manifest excluded nested correctness manifest.json files by basename.",
+      "evidence": "All 350 listed entries verified, but six correctness manifests were omitted from coverage.",
+      "fix": "Exclude only the root manifest, and hash nested manifests in runner and final download cell."
+    }
+  ],
+  "conclusion": "CUDA qualification and the unprofiled serial control passed. The profiling harness stopped before timed four-graph collection. No new profiling ranking or bottleneck conclusion is supported."
+}

@@ -417,3 +417,135 @@ def test_stream_frame_identity_follows_registration_not_transport_arrival_order(
     assert probe.arrival_offset(buffer, 101) == 3
     with pytest.raises(ValueError, match="registered ordinal"):
         probe.arrival_offset(buffer, 103)
+
+
+@pytest.mark.parametrize("argv", [[], ["--help"], ["--source-hash"]])
+def test_frontend_build_probes_do_not_turn_into_serving_launches(tmp_path, monkeypatch, argv):
+    import subprocess
+    import sys
+
+    binary = tmp_path / "mstar-server-profile"
+    marker = tmp_path / "unexpected-server"
+    binary.write_text(
+        f"#!{sys.executable}\n"
+        "import pathlib, sys\n"
+        f'if "--profile-events-dir" in sys.argv: pathlib.Path({str(marker)!r}).touch()\n'
+        'print("built from sources 0000000000000000 0000000000000000")\n'
+        "sys.exit(2 if len(sys.argv) == 1 else 0)\n"
+    )
+    binary.chmod(0o755)
+    original = subprocess.Popen
+    monkeypatch.setattr(subprocess, "Popen", probe.profiled_frontend_launcher(original, str(tmp_path), "events"))
+    result = subprocess.run([str(binary), *argv], check=False, capture_output=True, text=True, timeout=10)
+    assert result.returncode == (0 if argv else 2)
+    assert "built from sources" in result.stdout
+    assert not marker.exists()
+
+
+def test_real_frontend_launch_adds_control_flag_once_and_preserves_plain_launches():
+    seen = []
+
+    def popen(argv, **kw):
+        seen.append((argv, kw))
+        return "process"
+
+    args = ["/tmp/mstar-server-profile", "iris", "8600", "/tmp/bridge", "/tmp/uploads"]
+    launch = probe.profiled_frontend_launcher(popen, "/tmp/boot", "events")
+    assert launch(args, cwd="/tmp") == "process"
+    assert seen[-1] == (args + ["--profile-events-dir", "/tmp/boot"], {"cwd": "/tmp"})
+    assert args == ["/tmp/mstar-server-profile", "iris", "8600", "/tmp/bridge", "/tmp/uploads"]
+    launch(seen[-1][0])
+    assert seen[-1][0].count("--profile-events-dir") == 1
+    assert probe.profiled_frontend_launcher(popen, "/tmp/boot", "identity") is popen
+
+
+def test_colab_inline_backend_does_not_break_the_isolated_report_process(tmp_path):
+    pytest.importorskip("matplotlib")
+    import os
+    import subprocess
+    import sys
+
+    evidence = state() | {k: [] for k in ("baseline", "phases", "graph", "node")}
+    state_path = tmp_path / "summary.json"
+    state_path.write_text(json.dumps(evidence))
+    program = (
+        "import json,sys;from pathlib import Path;from benchmark.iris_profiling.report import generate;"
+        'p=Path(sys.argv[1]);generate(p,json.loads((p/"summary.json").read_text()))'
+    )
+    result = subprocess.run(
+        [sys.executable, "-c", program, str(tmp_path)],
+        env={**os.environ, "MPLBACKEND": "module://matplotlib_inline.backend_inline"},
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=60,
+    )
+    assert result.returncode == 0, result.stderr
+    assert "INCOMPLETE" in (tmp_path / "report.html").read_text()
+
+
+def test_runner_manifest_includes_nested_correctness_manifests(tmp_path):
+    from benchmark.iris_profiling import runner
+
+    pytest.importorskip("matplotlib")
+    s = state() | {k: [] for k in ("baseline", "phases", "graph", "node")}
+    study = runner.Study.__new__(runner.Study)
+    study.out, study.state_path, study.state = tmp_path, tmp_path / "summary.json", s
+    case = tmp_path / "correctness/case"
+    case.mkdir(parents=True)
+    (case / "manifest.json").write_text('{"passed": false}')
+    study.finalize()
+    manifest = json.loads((tmp_path / "manifest.json").read_text())
+    assert "correctness/case/manifest.json" in {r["path"] for r in manifest}
+
+
+@pytest.mark.parametrize("stage", ["pre", "post"])
+def test_failed_correctness_stage_returns_nonzero_and_post_requires_pre(tmp_path, monkeypatch, stage):
+    import sys
+
+    from benchmark.iris_profiling import runner
+
+    evidence = state()
+    evidence["correctness"] = []
+    evidence["errors"] = {}
+    visited = []
+
+    class FailedStudy:
+        state = evidence
+
+        def __init__(self, _path):
+            pass
+
+        def correctness(self, phase):
+            visited.append(phase)
+
+        def done(self, _stage, key):
+            return False
+
+        def save(self):
+            self.state["checklist"] = checklist(self.state)
+
+    monkeypatch.setattr(runner, "Study", FailedStudy)
+    monkeypatch.setattr(sys, "argv", ["runner", "--settings", str(tmp_path / "settings.json"), "--stage", stage])
+    assert runner.main() == 1
+    assert visited == (["pre"] if stage == "pre" else [])
+
+
+def test_graph_tracing_keeps_captured_graphs_alongside_visible_eager_kernels(tmp_path):
+    path = tmp_path / "mixed.sqlite"
+    make_sqlite(path)
+    with sqlite3.connect(path) as connection:
+        connection.execute(
+            "CREATE TABLE CUPTI_ACTIVITY_KIND_GRAPH_TRACE "
+            "(start INTEGER,end INTEGER,globalPid INTEGER,correlationId INTEGER)"
+        )
+        connection.execute("INSERT INTO CUPTI_ACTIVITY_KIND_GRAPH_TRACE VALUES(190,260,?,17)", [42 << 24])
+    graph = analyze_sqlite(path, 42, "graph")
+    assert graph["passed"]
+    assert graph["gpu_by_batch"]["batch"]["activities"] == 2
+    assert graph["gpu_by_batch"]["batch"]["end_ns"] == 1260
+    assert graph["graph_elapsed_union_fraction"] == 0.35
+    node = analyze_sqlite(path, 42, "node")
+    assert node["gpu_by_batch"]["batch"]["activities"] == 1
+    assert node["gpu_by_batch"]["batch"]["end_ns"] == 1200
+    assert node["observed_kernel_active_fraction"] == 0.25
