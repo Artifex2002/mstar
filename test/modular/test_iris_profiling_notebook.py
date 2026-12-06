@@ -75,6 +75,9 @@ def test_download_cell_survives_setup_failure_and_excludes_sqlite(tmp_path, monk
     reports.mkdir()
     (reports / "setup.log").write_text("CUDA runtime unavailable")
     (reports / "trace.sqlite").write_text("reconstructible export")
+    nested = reports / "correctness" / "case"
+    nested.mkdir(parents=True)
+    (nested / "manifest.json").write_text('{"passed": true}')
     downloads = []
     google = types.ModuleType("google")
     google.__path__ = []
