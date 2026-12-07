@@ -207,3 +207,60 @@ dropped mappings and unbound engine submissions. Raw keys are retained, while
 correlated tables expose client IDs plus their submission-key map. Uninstrumented
 controls install no bridge observer. CPU tests exercise the real bridge submission
 method and replay the uploaded GPU events; a live GPU rerun is still required.
+
+## Quick report subset (one-hour collection budget)
+
+Use [`iris_quick_profiling_colab.ipynb`](../../notebooks/iris_quick_profiling_colab.ipynb)
+for a shorter exploratory study. Select a fresh T4 and Run all. The timer starts
+before setup, stops new boots at 45 minutes and workloads at 50, then reserves
+10 minutes for owned-server cleanup, figures and ZIP export. Cold downloads,
+compilation, Colab stalls and browser download time vary; **completion of the
+matrix within an hour is not guaranteed**. Partial evidence remains downloadable.
+
+The quick protocol is separate from the full protocol above:
+
+| Priority | Conditions per graph | Replication |
+|---|---|---|
+| Client controls | H20, C4, 20 requests | Two cohorts, one plain server boot |
+| Worker phases + CPU counters | H20, C1/C4, 20 requests each | Two cohorts per C, one phase-enabled boot |
+| Optional kernel traces | Serial/Frame only, H20, C1, two requests | One trace each, existing Nsight only |
+
+Five warmup waves precede every cohort. The core contains 480 timed requests and
+9,600 delivered frames if all cells finish. Serial's plain arm runs first;
+subsequent graph order is Frame, Split, Async, alternating arm order. This is a
+single fixed ordering, not the rotated, independent-restart design of the full
+study. The report plots individual observations, not confidence intervals.
+Fresh per-boot compiler caches, FP32, checkpoint, image recipe, sampling cohort,
+rank-zero placement, SHM, Rust frontend and deployment settings remain matched.
+
+To save time this notebook reuses the archived ten-case CUDA acceptance at
+`d94d9c3ba060692b10df0a4ea369bd843db5c2dd` only after checking there have been no
+model/runtime/config changes. It records that source comparison and prior
+qualification evidence. Fresh untimed H20/C4 four-request numerical spotchecks
+run on every core boot, comparing RGB (tolerance one), reward and ending (exact)
+to plain Serial. This is not a new full numerical qualification.
+
+The quick core uses only constructor-time identity recording, the existing phase
+harness and whole-cohort worker process CPU counters. It deliberately omits the
+per-step/API event observers. Therefore it does **not** audit exact real/padded
+batch histograms, per-request execution counts or Async's internal queue delays.
+Raw window row counters are retained, with their limitations. Process CPU/frame
+is a common CPU-consumption unit, not a critical-path latency decomposition.
+Phase means remain per invocation; their work and capture granularity differ
+across graphs. Keep waits separate and never add nested/keyed duplicate spans.
+
+Optional node-level Nsight traces require the actual worker PID, two clock
+anchors, graph launches and captured kernel activity. They report aggregate
+kernel/copy counts, duration sums and activity unions, explicitly without
+per-batch/frame correlation. The full study's strict correlation checks remain
+the default. The first optional trace is the worker-activity pilot; failure stops
+the optional stage without erasing core data. C1 two-request plain controls
+provide a noisy short-cohort profiler-effect comparison; C4 matched plain/phase
+cohorts provide the main perturbation observations.
+
+`report.html`, PDF/PNG figures and CSV tables are exported in
+`iris-quick-profile-results-*.zip` with raw logs, numerical arrays, optional Nsight
+reports and SHA256 checksums. SQLite exports, caches and weights are excluded.
+`quick_core_complete` reports only the quick matrix; `all_checks_passed` remains
+false because the full protocol has not been run. A deadline, mismatch, missing
+phase windows or unclean teardown cannot be reported as successful coverage.

@@ -133,19 +133,20 @@ class Study:
         return workers + fronts + bridges
 
     @contextlib.contextmanager
-    def server(self, model, label, mode="baseline", capture_ranges=2):
+    def server(self, model, label, mode="baseline", capture_ranges=2, *, phase_period=None, trace_mode=None):
         if any(not r["graceful"] for r in self.state["shutdowns"]):
             raise RuntimeError("Prior shutdown was not graceful; use a fresh GPU runtime")
         boot = self.out / "boots" / (label + "-" + uuid.uuid4().hex[:6])
         boot.mkdir(parents=True)
         helper = self.repo / ".claude/skills/benchmarking/scripts/server.sh"
         name = "iris-profile-" + boot.name
+        period = phase_period if phase_period is not None else self.s["phase_period"] if mode == "phases" else 0
         env = {
             **self.env,
             "IRIS_PROFILE_BOOT": str(boot),
             "IRIS_PROFILE_MODE": "identity" if mode == "baseline" else "events",
             "IRIS_PROFILE_MODEL": model,
-            "MSTAR_PHASE_TIMING": str(self.s["phase_period"] if mode == "phases" else 0),
+            "MSTAR_PHASE_TIMING": str(period),
             "TORCHINDUCTOR_CACHE_DIR": str(Path(self.s["cache_root"]) / boot.name),
         }
         env["PYTHONPATH"] = str(self.repo / "benchmark/iris_profiling/bootstrap") + os.pathsep + str(self.repo)
@@ -170,7 +171,8 @@ class Study:
             "--rust-frontend-bin",
             binary,
         ]
-        if mode in ("graph", "node"):
+        trace_mode = trace_mode or (mode if mode in ("graph", "node") else None)
+        if trace_mode is not None:
             serve += ["--enable-nvtx"]
             serve = [
                 self.s["nsys"],
@@ -180,7 +182,7 @@ class Study:
                 "--cpuctxsw=none",
                 "--capture-range=cudaProfilerApi",
                 f"--capture-range-end=repeat:{capture_ranges}",
-                f"--cuda-graph-trace={mode}",
+                f"--cuda-graph-trace={trace_mode}",
                 "--wait=all",
                 "--output",
                 str(boot / "nsight"),
@@ -190,10 +192,11 @@ class Study:
         monitor = None
         try:
             self.run(
-                [helper, "start", name, self.s["port"], "--timeout", "1200", "--log", log, "--", *serve],
+                [helper, "start", name, self.s["port"], "--timeout",
+                 str(self.s.get("startup_timeout", 1200)), "--log", log, "--", *serve],
                 boot / "start.log",
                 env=env,
-                timeout=1300,
+                timeout=self.s.get("startup_timeout", 1200) + 100,
             )
             self.identities(boot, frontend=mode != "baseline")
             if mode == "phases":
@@ -232,10 +235,13 @@ class Study:
     def url(self):
         return f"http://127.0.0.1:{self.s['port']}"
 
+    def measure(self, *args, **kwargs):
+        return measure(*args, **kwargs)
+
     def warmup(self, cap):
         image = Path(self.s["image"]).read_bytes()
         for i in range(self.s["warmup_waves"]):
-            result = measure(self.url, image, 20, cap, cap, 900, "warm-" + uuid.uuid4().hex[:8])
+            result = self.measure(self.url, image, 20, cap, cap, 900, "warm-" + uuid.uuid4().hex[:8])
             if not valid_client(result):
                 raise RuntimeError(f"Warmup failed at wave {i}")
 
@@ -257,7 +263,7 @@ class Study:
                     )
                 )
             unix_start = time.time()
-            client = measure(self.url, Path(self.s["image"]).read_bytes(), horizon, cap, count, 900, token)
+            client = self.measure(self.url, Path(self.s["image"]).read_bytes(), horizon, cap, count, 900, token)
             unix_end = time.time()
             write(boot / (token + "-client.json"), client)
         finally:

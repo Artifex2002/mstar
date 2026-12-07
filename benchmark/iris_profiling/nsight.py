@@ -24,7 +24,7 @@ def pid_matches(value, pid):
     return value is not None and (int(value) == pid or int(value) >> 24 == pid)
 
 
-def analyze_sqlite(path, worker_pid, granularity):
+def analyze_sqlite(path, worker_pid, granularity, *, require_batch_correlations=True):
     issues = []
     with sqlite3.connect(path) as conn:
         conn.row_factory = sqlite3.Row
@@ -97,7 +97,7 @@ def analyze_sqlite(path, worker_pid, granularity):
             name = text(r)
             if name.startswith("IRIS_BATCH:") and r.get("end") is not None:
                 batches.append((r["start"], r["end"], r["globalTid"], name.split(":", 1)[1]))
-        if not batches:
+        if not batches and require_batch_correlations:
             issues.append("No worker batch NVTX ranges")
         # CUDA launch correlation, not temporal overlap between CPU and GPU.
         api_batch = {}
@@ -124,7 +124,7 @@ def analyze_sqlite(path, worker_pid, granularity):
             item["activities"] += 1
             item.setdefault("intervals_ns", []).append([event["start"] + offset, event["end"] + offset])
         coverage = len(gpu_by_batch) / len(batches) if batches else 0
-        if coverage < 0.95:
+        if coverage < 0.95 and require_batch_correlations:
             issues.append("Less than 95% of worker batches have CUDA activity correlation")
         names = collections.defaultdict(lambda: [0, 0])
         for k in kernels:
@@ -171,14 +171,17 @@ def analyze_sqlite(path, worker_pid, granularity):
             if duration and graphs
             else None,
             "kernel_duration_sum_ms": sum(r["end"] - r["start"] for r in kernels) / 1e6,
-            "correlated_batch_fraction": coverage,
+            "batch_correlations_required": require_batch_correlations,
+            "correlated_batch_fraction": coverage if batches else None,
             "uncorrelated_activities": uncorrelated,
             "gpu_by_batch": gpu_by_batch,
             "top_kernels": [
                 {"name": k, "calls": v[0], "duration_sum_ms": v[1] / 1e6}
                 for k, v in sorted(names.items(), key=lambda x: x[1][1], reverse=True)[:30]
             ],
-            "limitations": [
+            "limitations": ([] if require_batch_correlations else [
+                "Aggregate worker trace only; no request, frame or batch attribution is validated."
+            ]) + [
                 "Profiler-perturbed activity; kernel-active fraction is not SM occupancy.",
                 "Kernel duration sums can exceed elapsed time when streams overlap.",
             ],
