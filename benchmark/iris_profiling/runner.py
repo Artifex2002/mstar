@@ -125,9 +125,12 @@ class Study:
     def identities(self, boot, frontend=False):
         workers = [read(p) for p in boot.glob("worker-*.json")]
         fronts = [read(p) for p in boot.glob("frontend-*.json")]
-        if len(workers) != 1 or (frontend and len(fronts) != 1):
-            raise RuntimeError(f"Expected one GPU worker and frontend recorder: {workers}, {fronts}")
-        return workers + fronts
+        bridges = [read(p) for p in boot.glob("bridge-*.json")]
+        if len(workers) != 1 or (frontend and (len(fronts) != 1 or len(bridges) != 1)):
+            raise RuntimeError(
+                f"Expected one worker, native frontend and bridge recorder: {workers}, {fronts}, {bridges}"
+            )
+        return workers + fronts + bridges
 
     @contextlib.contextmanager
     def server(self, model, label, mode="baseline", capture_ranges=2):
@@ -286,7 +289,8 @@ class Study:
         }
         if worker["mode"] != "identity":
             frontend = next(read(stop["path"]) for stop in stops if "frontend" in Path(stop["path"]).name)
-            analysis = analyze_events(worker, frontend, client, model)
+            bridge = next(read(stop["path"]) for stop in stops if "-bridge-" in Path(stop["path"]).name)
+            analysis = analyze_events(worker, frontend, client, model, bindings=bridge)
             write(boot / (token + "-analysis.json"), analysis)
             result["events_analysis"] = str(boot / (token + "-analysis.json"))
             result["passed"] = analysis["passed"]

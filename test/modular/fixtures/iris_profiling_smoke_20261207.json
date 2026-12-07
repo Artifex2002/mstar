@@ -1,0 +1,4400 @@
+{
+  "provenance": {
+    "archive": "iris-profiling-results-20261207T002117Z-4c4205.zip",
+    "sha256": "3539eec341cb27021f0b447ea82a4811311fc2f498ecd5de2671c8ca24cf4dfb",
+    "members": {
+      "worker": "boots/collector-shutdown-smoke-0cb196/collector-shutdown-smoke-worker-10811-events.json",
+      "frontend": "boots/collector-shutdown-smoke-0cb196/collector-shutdown-smoke-frontend-11006-events.json",
+      "client": "boots/collector-shutdown-smoke-0cb196/collector-shutdown-smoke-client.json"
+    },
+    "note": "The binding pair below is reconstructed from the single observed client/engine ID pair and the documented APIServer submission contract. No bridge-binding event was recorded in this failed run."
+  },
+  "derived_identity_pair": {
+    "request_id": "collector-shutdown-smoke-i0",
+    "submission_key": "collector-shutdown-smoke-i0#1"
+  },
+  "worker": {
+    "schema": 1,
+    "pid": 10811,
+    "role": "worker",
+    "mode": "events",
+    "token": "collector-shutdown-smoke",
+    "clock": "CLOCK_MONOTONIC",
+    "started": {
+      "mono_ns": 1088093671357,
+      "cpu_ns": 24338215570,
+      "unix_ns": 1796603829195845457
+    },
+    "ended": {
+      "mono_ns": 1088989537198,
+      "cpu_ns": 24562669053,
+      "unix_ns": 1796603830091709710
+    },
+    "device_memory": {
+      "allocated_bytes": 114872320,
+      "reserved_bytes": 220200960,
+      "peak_allocated_bytes": 114923520,
+      "peak_reserved_bytes": 220200960
+    },
+    "dropped": 0,
+    "errors": [],
+    "events": [
+      {
+        "t_ns": 1088861206930,
+        "event": "selected",
+        "thread": "MainThread",
+        "batch_id": "10811-1",
+        "node": "image_encoder",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          0
+        ],
+        "kinds": [
+          "image_encoder"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088861601243,
+        "event": "engine_begin",
+        "thread": "mstar-gpu-worker_0_0",
+        "batch_id": "10811-1",
+        "node": "image_encoder",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          0
+        ],
+        "kinds": [
+          "image_encoder"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088862309839,
+        "event": "whole_replay",
+        "thread": "mstar-gpu-worker_0_0",
+        "batch_id": "10811-1",
+        "node": "image_encoder",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          0
+        ],
+        "kinds": [
+          "image_encoder"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ],
+        "padded_rows": 1,
+        "bucket_tokens": 0,
+        "slot": 0
+      },
+      {
+        "t_ns": 1088863394178,
+        "event": "engine_end",
+        "thread": "mstar-gpu-worker_0_0",
+        "batch_id": "10811-1",
+        "node": "image_encoder",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          0
+        ],
+        "kinds": [
+          "image_encoder"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088863612670,
+        "event": "postprocess_begin",
+        "thread": "MainThread",
+        "batch_id": "10811-1",
+        "node": "image_encoder",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          0
+        ],
+        "kinds": [
+          "image_encoder"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088866210685,
+        "event": "gpu_done_observed",
+        "thread": "MainThread",
+        "batch_id": "10811-1",
+        "node": "image_encoder",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          0
+        ],
+        "kinds": [
+          "image_encoder"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088867068319,
+        "event": "postprocess_end",
+        "thread": "MainThread",
+        "batch_id": "10811-1",
+        "node": "image_encoder",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          0
+        ],
+        "kinds": [
+          "image_encoder"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088867722805,
+        "event": "selected",
+        "thread": "MainThread",
+        "batch_id": "10811-2",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          0
+        ],
+        "kinds": [
+          "prime"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          16
+        ]
+      },
+      {
+        "t_ns": 1088868125956,
+        "event": "engine_begin",
+        "thread": "mstar-gpu-worker_0_0",
+        "batch_id": "10811-2",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          0
+        ],
+        "kinds": [
+          "prime"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          16
+        ]
+      },
+      {
+        "t_ns": 1088869671332,
+        "event": "whole_replay",
+        "thread": "mstar-gpu-worker_0_0",
+        "batch_id": "10811-2",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          0
+        ],
+        "kinds": [
+          "prime"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          16
+        ],
+        "padded_rows": 1,
+        "bucket_tokens": 16,
+        "slot": 0
+      },
+      {
+        "t_ns": 1088870598584,
+        "event": "engine_end",
+        "thread": "mstar-gpu-worker_0_0",
+        "batch_id": "10811-2",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          0
+        ],
+        "kinds": [
+          "prime"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          16
+        ]
+      },
+      {
+        "t_ns": 1088870762658,
+        "event": "postprocess_begin",
+        "thread": "MainThread",
+        "batch_id": "10811-2",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          0
+        ],
+        "kinds": [
+          "prime"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          16
+        ]
+      },
+      {
+        "t_ns": 1088872554420,
+        "event": "gpu_done_observed",
+        "thread": "MainThread",
+        "batch_id": "10811-2",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          0
+        ],
+        "kinds": [
+          "prime"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          16
+        ]
+      },
+      {
+        "t_ns": 1088873021574,
+        "event": "producer_outputs_stored",
+        "thread": "MainThread",
+        "batch_id": "10811-2",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          0
+        ],
+        "kinds": [
+          "prime"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          16
+        ],
+        "stream_allowed": [
+          true
+        ]
+      },
+      {
+        "t_ns": 1088873115747,
+        "event": "postprocess_end",
+        "thread": "MainThread",
+        "batch_id": "10811-2",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          0
+        ],
+        "kinds": [
+          "prime"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          16
+        ]
+      },
+      {
+        "t_ns": 1088873420160,
+        "event": "selected",
+        "thread": "MainThread",
+        "batch_id": "10811-3",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          1
+        ],
+        "kinds": [
+          "action"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088873684022,
+        "event": "engine_begin",
+        "thread": "mstar-gpu-worker_0_0",
+        "batch_id": "10811-3",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          1
+        ],
+        "kinds": [
+          "action"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088875756771,
+        "event": "whole_replay",
+        "thread": "mstar-gpu-worker_0_0",
+        "batch_id": "10811-3",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          1
+        ],
+        "kinds": [
+          "action"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ],
+        "padded_rows": 1,
+        "bucket_tokens": 1,
+        "slot": 1
+      },
+      {
+        "t_ns": 1088907691388,
+        "event": "engine_end",
+        "thread": "mstar-gpu-worker_0_0",
+        "batch_id": "10811-3",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          1
+        ],
+        "kinds": [
+          "action"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088907861922,
+        "event": "postprocess_begin",
+        "thread": "MainThread",
+        "batch_id": "10811-3",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          1
+        ],
+        "kinds": [
+          "action"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088907921848,
+        "event": "gpu_done_observed",
+        "thread": "MainThread",
+        "batch_id": "10811-3",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          1
+        ],
+        "kinds": [
+          "action"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088908356340,
+        "event": "producer_outputs_stored",
+        "thread": "MainThread",
+        "batch_id": "10811-3",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          1
+        ],
+        "kinds": [
+          "action"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ],
+        "stream_allowed": [
+          true
+        ]
+      },
+      {
+        "t_ns": 1088908451909,
+        "event": "postprocess_end",
+        "thread": "MainThread",
+        "batch_id": "10811-3",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          1
+        ],
+        "kinds": [
+          "action"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088908873418,
+        "event": "selected",
+        "thread": "MainThread",
+        "batch_id": "10811-4",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          2
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088909160310,
+        "event": "engine_begin",
+        "thread": "mstar-gpu-worker_0_0",
+        "batch_id": "10811-4",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          2
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088910510966,
+        "event": "whole_replay",
+        "thread": "mstar-gpu-worker_0_0",
+        "batch_id": "10811-4",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          2
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ],
+        "padded_rows": 1,
+        "bucket_tokens": 1,
+        "slot": 0
+      },
+      {
+        "t_ns": 1088911442466,
+        "event": "engine_end",
+        "thread": "mstar-gpu-worker_0_0",
+        "batch_id": "10811-4",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          2
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088911574138,
+        "event": "postprocess_begin",
+        "thread": "MainThread",
+        "batch_id": "10811-4",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          2
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088912467792,
+        "event": "gpu_done_observed",
+        "thread": "MainThread",
+        "batch_id": "10811-4",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          2
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088912815371,
+        "event": "producer_outputs_stored",
+        "thread": "MainThread",
+        "batch_id": "10811-4",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          2
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ],
+        "stream_allowed": [
+          true
+        ]
+      },
+      {
+        "t_ns": 1088912906669,
+        "event": "postprocess_end",
+        "thread": "MainThread",
+        "batch_id": "10811-4",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          2
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088913260224,
+        "event": "selected",
+        "thread": "MainThread",
+        "batch_id": "10811-5",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          3
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088913529191,
+        "event": "engine_begin",
+        "thread": "mstar-gpu-worker_0_0",
+        "batch_id": "10811-5",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          3
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088914700725,
+        "event": "whole_replay",
+        "thread": "mstar-gpu-worker_0_0",
+        "batch_id": "10811-5",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          3
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ],
+        "padded_rows": 1,
+        "bucket_tokens": 1,
+        "slot": 1
+      },
+      {
+        "t_ns": 1088915698340,
+        "event": "engine_end",
+        "thread": "mstar-gpu-worker_0_0",
+        "batch_id": "10811-5",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          3
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088915853867,
+        "event": "postprocess_begin",
+        "thread": "MainThread",
+        "batch_id": "10811-5",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          3
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088916668024,
+        "event": "gpu_done_observed",
+        "thread": "MainThread",
+        "batch_id": "10811-5",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          3
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088917100114,
+        "event": "producer_outputs_stored",
+        "thread": "MainThread",
+        "batch_id": "10811-5",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          3
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ],
+        "stream_allowed": [
+          true
+        ]
+      },
+      {
+        "t_ns": 1088917177918,
+        "event": "postprocess_end",
+        "thread": "MainThread",
+        "batch_id": "10811-5",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          3
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088917443172,
+        "event": "selected",
+        "thread": "MainThread",
+        "batch_id": "10811-6",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          4
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088917704834,
+        "event": "engine_begin",
+        "thread": "mstar-gpu-worker_0_0",
+        "batch_id": "10811-6",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          4
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088918655595,
+        "event": "whole_replay",
+        "thread": "mstar-gpu-worker_0_0",
+        "batch_id": "10811-6",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          4
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ],
+        "padded_rows": 1,
+        "bucket_tokens": 1,
+        "slot": 0
+      },
+      {
+        "t_ns": 1088919567152,
+        "event": "engine_end",
+        "thread": "mstar-gpu-worker_0_0",
+        "batch_id": "10811-6",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          4
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088919705015,
+        "event": "postprocess_begin",
+        "thread": "MainThread",
+        "batch_id": "10811-6",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          4
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088920605836,
+        "event": "gpu_done_observed",
+        "thread": "MainThread",
+        "batch_id": "10811-6",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          4
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088920931039,
+        "event": "producer_outputs_stored",
+        "thread": "MainThread",
+        "batch_id": "10811-6",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          4
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ],
+        "stream_allowed": [
+          true
+        ]
+      },
+      {
+        "t_ns": 1088920997821,
+        "event": "postprocess_end",
+        "thread": "MainThread",
+        "batch_id": "10811-6",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          4
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088921285500,
+        "event": "selected",
+        "thread": "MainThread",
+        "batch_id": "10811-7",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          5
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088921556797,
+        "event": "engine_begin",
+        "thread": "mstar-gpu-worker_0_0",
+        "batch_id": "10811-7",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          5
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088922508037,
+        "event": "whole_replay",
+        "thread": "mstar-gpu-worker_0_0",
+        "batch_id": "10811-7",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          5
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ],
+        "padded_rows": 1,
+        "bucket_tokens": 1,
+        "slot": 1
+      },
+      {
+        "t_ns": 1088923381057,
+        "event": "engine_end",
+        "thread": "mstar-gpu-worker_0_0",
+        "batch_id": "10811-7",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          5
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088923507474,
+        "event": "postprocess_begin",
+        "thread": "MainThread",
+        "batch_id": "10811-7",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          5
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088924459364,
+        "event": "gpu_done_observed",
+        "thread": "MainThread",
+        "batch_id": "10811-7",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          5
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088924808768,
+        "event": "producer_outputs_stored",
+        "thread": "MainThread",
+        "batch_id": "10811-7",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          5
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ],
+        "stream_allowed": [
+          true
+        ]
+      },
+      {
+        "t_ns": 1088924884900,
+        "event": "postprocess_end",
+        "thread": "MainThread",
+        "batch_id": "10811-7",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          5
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088925232693,
+        "event": "selected",
+        "thread": "MainThread",
+        "batch_id": "10811-8",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          6
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088925507409,
+        "event": "engine_begin",
+        "thread": "mstar-gpu-worker_0_0",
+        "batch_id": "10811-8",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          6
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088926535279,
+        "event": "whole_replay",
+        "thread": "mstar-gpu-worker_0_0",
+        "batch_id": "10811-8",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          6
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ],
+        "padded_rows": 1,
+        "bucket_tokens": 1,
+        "slot": 0
+      },
+      {
+        "t_ns": 1088927464511,
+        "event": "engine_end",
+        "thread": "mstar-gpu-worker_0_0",
+        "batch_id": "10811-8",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          6
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088927608806,
+        "event": "postprocess_begin",
+        "thread": "MainThread",
+        "batch_id": "10811-8",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          6
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088928524391,
+        "event": "gpu_done_observed",
+        "thread": "MainThread",
+        "batch_id": "10811-8",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          6
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088928881559,
+        "event": "producer_outputs_stored",
+        "thread": "MainThread",
+        "batch_id": "10811-8",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          6
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ],
+        "stream_allowed": [
+          true
+        ]
+      },
+      {
+        "t_ns": 1088928948964,
+        "event": "postprocess_end",
+        "thread": "MainThread",
+        "batch_id": "10811-8",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          6
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088929254202,
+        "event": "selected",
+        "thread": "MainThread",
+        "batch_id": "10811-9",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          7
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088929577579,
+        "event": "engine_begin",
+        "thread": "mstar-gpu-worker_0_0",
+        "batch_id": "10811-9",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          7
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088930446593,
+        "event": "whole_replay",
+        "thread": "mstar-gpu-worker_0_0",
+        "batch_id": "10811-9",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          7
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ],
+        "padded_rows": 1,
+        "bucket_tokens": 1,
+        "slot": 1
+      },
+      {
+        "t_ns": 1088931373281,
+        "event": "engine_end",
+        "thread": "mstar-gpu-worker_0_0",
+        "batch_id": "10811-9",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          7
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088931508247,
+        "event": "postprocess_begin",
+        "thread": "MainThread",
+        "batch_id": "10811-9",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          7
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088932394587,
+        "event": "gpu_done_observed",
+        "thread": "MainThread",
+        "batch_id": "10811-9",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          7
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088932746934,
+        "event": "producer_outputs_stored",
+        "thread": "MainThread",
+        "batch_id": "10811-9",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          7
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ],
+        "stream_allowed": [
+          true
+        ]
+      },
+      {
+        "t_ns": 1088932819209,
+        "event": "postprocess_end",
+        "thread": "MainThread",
+        "batch_id": "10811-9",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          7
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088933132126,
+        "event": "selected",
+        "thread": "MainThread",
+        "batch_id": "10811-10",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          8
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088933383026,
+        "event": "engine_begin",
+        "thread": "mstar-gpu-worker_0_0",
+        "batch_id": "10811-10",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          8
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088934431503,
+        "event": "whole_replay",
+        "thread": "mstar-gpu-worker_0_0",
+        "batch_id": "10811-10",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          8
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ],
+        "padded_rows": 1,
+        "bucket_tokens": 1,
+        "slot": 0
+      },
+      {
+        "t_ns": 1088935391656,
+        "event": "engine_end",
+        "thread": "mstar-gpu-worker_0_0",
+        "batch_id": "10811-10",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          8
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088935516895,
+        "event": "postprocess_begin",
+        "thread": "MainThread",
+        "batch_id": "10811-10",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          8
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088936383294,
+        "event": "gpu_done_observed",
+        "thread": "MainThread",
+        "batch_id": "10811-10",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          8
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088936839781,
+        "event": "producer_outputs_stored",
+        "thread": "MainThread",
+        "batch_id": "10811-10",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          8
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ],
+        "stream_allowed": [
+          true
+        ]
+      },
+      {
+        "t_ns": 1088936936000,
+        "event": "postprocess_end",
+        "thread": "MainThread",
+        "batch_id": "10811-10",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          8
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088937261821,
+        "event": "selected",
+        "thread": "MainThread",
+        "batch_id": "10811-11",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          9
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088937533408,
+        "event": "engine_begin",
+        "thread": "mstar-gpu-worker_0_0",
+        "batch_id": "10811-11",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          9
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088938590899,
+        "event": "whole_replay",
+        "thread": "mstar-gpu-worker_0_0",
+        "batch_id": "10811-11",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          9
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ],
+        "padded_rows": 1,
+        "bucket_tokens": 1,
+        "slot": 1
+      },
+      {
+        "t_ns": 1088939562100,
+        "event": "engine_end",
+        "thread": "mstar-gpu-worker_0_0",
+        "batch_id": "10811-11",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          9
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088939712702,
+        "event": "postprocess_begin",
+        "thread": "MainThread",
+        "batch_id": "10811-11",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          9
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088940551090,
+        "event": "gpu_done_observed",
+        "thread": "MainThread",
+        "batch_id": "10811-11",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          9
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088940922945,
+        "event": "producer_outputs_stored",
+        "thread": "MainThread",
+        "batch_id": "10811-11",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          9
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ],
+        "stream_allowed": [
+          true
+        ]
+      },
+      {
+        "t_ns": 1088941000309,
+        "event": "postprocess_end",
+        "thread": "MainThread",
+        "batch_id": "10811-11",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          9
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088941335791,
+        "event": "selected",
+        "thread": "MainThread",
+        "batch_id": "10811-12",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          10
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088941649988,
+        "event": "engine_begin",
+        "thread": "mstar-gpu-worker_0_0",
+        "batch_id": "10811-12",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          10
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088942670417,
+        "event": "whole_replay",
+        "thread": "mstar-gpu-worker_0_0",
+        "batch_id": "10811-12",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          10
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ],
+        "padded_rows": 1,
+        "bucket_tokens": 1,
+        "slot": 0
+      },
+      {
+        "t_ns": 1088943571320,
+        "event": "engine_end",
+        "thread": "mstar-gpu-worker_0_0",
+        "batch_id": "10811-12",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          10
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088943701788,
+        "event": "postprocess_begin",
+        "thread": "MainThread",
+        "batch_id": "10811-12",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          10
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088944623480,
+        "event": "gpu_done_observed",
+        "thread": "MainThread",
+        "batch_id": "10811-12",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          10
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088945047134,
+        "event": "producer_outputs_stored",
+        "thread": "MainThread",
+        "batch_id": "10811-12",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          10
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ],
+        "stream_allowed": [
+          true
+        ]
+      },
+      {
+        "t_ns": 1088945141509,
+        "event": "postprocess_end",
+        "thread": "MainThread",
+        "batch_id": "10811-12",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          10
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088945421417,
+        "event": "selected",
+        "thread": "MainThread",
+        "batch_id": "10811-13",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          11
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088945665533,
+        "event": "engine_begin",
+        "thread": "mstar-gpu-worker_0_0",
+        "batch_id": "10811-13",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          11
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088947051123,
+        "event": "whole_replay",
+        "thread": "mstar-gpu-worker_0_0",
+        "batch_id": "10811-13",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          11
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ],
+        "padded_rows": 1,
+        "bucket_tokens": 1,
+        "slot": 1
+      },
+      {
+        "t_ns": 1088947944464,
+        "event": "engine_end",
+        "thread": "mstar-gpu-worker_0_0",
+        "batch_id": "10811-13",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          11
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088948096941,
+        "event": "postprocess_begin",
+        "thread": "MainThread",
+        "batch_id": "10811-13",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          11
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088949052349,
+        "event": "gpu_done_observed",
+        "thread": "MainThread",
+        "batch_id": "10811-13",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          11
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088949414156,
+        "event": "producer_outputs_stored",
+        "thread": "MainThread",
+        "batch_id": "10811-13",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          11
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ],
+        "stream_allowed": [
+          true
+        ]
+      },
+      {
+        "t_ns": 1088949487010,
+        "event": "postprocess_end",
+        "thread": "MainThread",
+        "batch_id": "10811-13",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          11
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088949736117,
+        "event": "selected",
+        "thread": "MainThread",
+        "batch_id": "10811-14",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          12
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088950032257,
+        "event": "engine_begin",
+        "thread": "mstar-gpu-worker_0_0",
+        "batch_id": "10811-14",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          12
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088951042519,
+        "event": "whole_replay",
+        "thread": "mstar-gpu-worker_0_0",
+        "batch_id": "10811-14",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          12
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ],
+        "padded_rows": 1,
+        "bucket_tokens": 1,
+        "slot": 0
+      },
+      {
+        "t_ns": 1088951889539,
+        "event": "engine_end",
+        "thread": "mstar-gpu-worker_0_0",
+        "batch_id": "10811-14",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          12
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088952055362,
+        "event": "postprocess_begin",
+        "thread": "MainThread",
+        "batch_id": "10811-14",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          12
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088952994169,
+        "event": "gpu_done_observed",
+        "thread": "MainThread",
+        "batch_id": "10811-14",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          12
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088953421446,
+        "event": "producer_outputs_stored",
+        "thread": "MainThread",
+        "batch_id": "10811-14",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          12
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ],
+        "stream_allowed": [
+          true
+        ]
+      },
+      {
+        "t_ns": 1088953497964,
+        "event": "postprocess_end",
+        "thread": "MainThread",
+        "batch_id": "10811-14",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          12
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088953759481,
+        "event": "selected",
+        "thread": "MainThread",
+        "batch_id": "10811-15",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          13
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088954097154,
+        "event": "engine_begin",
+        "thread": "mstar-gpu-worker_0_0",
+        "batch_id": "10811-15",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          13
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088955209626,
+        "event": "whole_replay",
+        "thread": "mstar-gpu-worker_0_0",
+        "batch_id": "10811-15",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          13
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ],
+        "padded_rows": 1,
+        "bucket_tokens": 1,
+        "slot": 1
+      },
+      {
+        "t_ns": 1088956120063,
+        "event": "engine_end",
+        "thread": "mstar-gpu-worker_0_0",
+        "batch_id": "10811-15",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          13
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088956245294,
+        "event": "postprocess_begin",
+        "thread": "MainThread",
+        "batch_id": "10811-15",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          13
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088957168434,
+        "event": "gpu_done_observed",
+        "thread": "MainThread",
+        "batch_id": "10811-15",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          13
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088957538647,
+        "event": "producer_outputs_stored",
+        "thread": "MainThread",
+        "batch_id": "10811-15",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          13
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ],
+        "stream_allowed": [
+          true
+        ]
+      },
+      {
+        "t_ns": 1088957611897,
+        "event": "postprocess_end",
+        "thread": "MainThread",
+        "batch_id": "10811-15",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          13
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088957859996,
+        "event": "selected",
+        "thread": "MainThread",
+        "batch_id": "10811-16",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          14
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088958157704,
+        "event": "engine_begin",
+        "thread": "mstar-gpu-worker_0_0",
+        "batch_id": "10811-16",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          14
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088959171206,
+        "event": "whole_replay",
+        "thread": "mstar-gpu-worker_0_0",
+        "batch_id": "10811-16",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          14
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ],
+        "padded_rows": 1,
+        "bucket_tokens": 1,
+        "slot": 0
+      },
+      {
+        "t_ns": 1088960071971,
+        "event": "engine_end",
+        "thread": "mstar-gpu-worker_0_0",
+        "batch_id": "10811-16",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          14
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088960189986,
+        "event": "postprocess_begin",
+        "thread": "MainThread",
+        "batch_id": "10811-16",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          14
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088961112612,
+        "event": "gpu_done_observed",
+        "thread": "MainThread",
+        "batch_id": "10811-16",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          14
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088961445334,
+        "event": "producer_outputs_stored",
+        "thread": "MainThread",
+        "batch_id": "10811-16",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          14
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ],
+        "stream_allowed": [
+          true
+        ]
+      },
+      {
+        "t_ns": 1088961513283,
+        "event": "postprocess_end",
+        "thread": "MainThread",
+        "batch_id": "10811-16",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          14
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088961800152,
+        "event": "selected",
+        "thread": "MainThread",
+        "batch_id": "10811-17",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          15
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088962073297,
+        "event": "engine_begin",
+        "thread": "mstar-gpu-worker_0_0",
+        "batch_id": "10811-17",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          15
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088963053351,
+        "event": "whole_replay",
+        "thread": "mstar-gpu-worker_0_0",
+        "batch_id": "10811-17",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          15
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ],
+        "padded_rows": 1,
+        "bucket_tokens": 1,
+        "slot": 1
+      },
+      {
+        "t_ns": 1088963932701,
+        "event": "engine_end",
+        "thread": "mstar-gpu-worker_0_0",
+        "batch_id": "10811-17",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          15
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088964099019,
+        "event": "postprocess_begin",
+        "thread": "MainThread",
+        "batch_id": "10811-17",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          15
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088965048270,
+        "event": "gpu_done_observed",
+        "thread": "MainThread",
+        "batch_id": "10811-17",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          15
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088965448402,
+        "event": "producer_outputs_stored",
+        "thread": "MainThread",
+        "batch_id": "10811-17",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          15
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ],
+        "stream_allowed": [
+          true
+        ]
+      },
+      {
+        "t_ns": 1088965521997,
+        "event": "postprocess_end",
+        "thread": "MainThread",
+        "batch_id": "10811-17",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          15
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088965770829,
+        "event": "selected",
+        "thread": "MainThread",
+        "batch_id": "10811-18",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          16
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088966084112,
+        "event": "engine_begin",
+        "thread": "mstar-gpu-worker_0_0",
+        "batch_id": "10811-18",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          16
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088967165188,
+        "event": "whole_replay",
+        "thread": "mstar-gpu-worker_0_0",
+        "batch_id": "10811-18",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          16
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ],
+        "padded_rows": 1,
+        "bucket_tokens": 1,
+        "slot": 0
+      },
+      {
+        "t_ns": 1088968089049,
+        "event": "engine_end",
+        "thread": "mstar-gpu-worker_0_0",
+        "batch_id": "10811-18",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          16
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088968217127,
+        "event": "postprocess_begin",
+        "thread": "MainThread",
+        "batch_id": "10811-18",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          16
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088969111543,
+        "event": "gpu_done_observed",
+        "thread": "MainThread",
+        "batch_id": "10811-18",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          16
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088969471840,
+        "event": "producer_outputs_stored",
+        "thread": "MainThread",
+        "batch_id": "10811-18",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          16
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ],
+        "stream_allowed": [
+          true
+        ]
+      },
+      {
+        "t_ns": 1088969543423,
+        "event": "postprocess_end",
+        "thread": "MainThread",
+        "batch_id": "10811-18",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          16
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088969791190,
+        "event": "selected",
+        "thread": "MainThread",
+        "batch_id": "10811-19",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          17
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088970115556,
+        "event": "engine_begin",
+        "thread": "mstar-gpu-worker_0_0",
+        "batch_id": "10811-19",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          17
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088971204473,
+        "event": "whole_replay",
+        "thread": "mstar-gpu-worker_0_0",
+        "batch_id": "10811-19",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          17
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ],
+        "padded_rows": 1,
+        "bucket_tokens": 1,
+        "slot": 1
+      },
+      {
+        "t_ns": 1088971970763,
+        "event": "engine_end",
+        "thread": "mstar-gpu-worker_0_0",
+        "batch_id": "10811-19",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          17
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088972091849,
+        "event": "postprocess_begin",
+        "thread": "MainThread",
+        "batch_id": "10811-19",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          17
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088973076396,
+        "event": "gpu_done_observed",
+        "thread": "MainThread",
+        "batch_id": "10811-19",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          17
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088973430102,
+        "event": "producer_outputs_stored",
+        "thread": "MainThread",
+        "batch_id": "10811-19",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          17
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ],
+        "stream_allowed": [
+          true
+        ]
+      },
+      {
+        "t_ns": 1088973519962,
+        "event": "output_registered",
+        "thread": "MainThread",
+        "batch_id": "10811-19",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          17
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088973600144,
+        "event": "postprocess_end",
+        "thread": "MainThread",
+        "batch_id": "10811-19",
+        "node": "world_model",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          17
+        ],
+        "kinds": [
+          "observation"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088973838451,
+        "event": "selected",
+        "thread": "MainThread",
+        "batch_id": "10811-20",
+        "node": "image_decoder",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          17
+        ],
+        "kinds": [
+          "image_decoder"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088974139257,
+        "event": "engine_begin",
+        "thread": "mstar-gpu-worker_0_0",
+        "batch_id": "10811-20",
+        "node": "image_decoder",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          17
+        ],
+        "kinds": [
+          "image_decoder"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088974761604,
+        "event": "whole_replay",
+        "thread": "mstar-gpu-worker_0_0",
+        "batch_id": "10811-20",
+        "node": "image_decoder",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          17
+        ],
+        "kinds": [
+          "image_decoder"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ],
+        "padded_rows": 1,
+        "bucket_tokens": 16,
+        "slot": 0
+      },
+      {
+        "t_ns": 1088975836615,
+        "event": "engine_end",
+        "thread": "mstar-gpu-worker_0_0",
+        "batch_id": "10811-20",
+        "node": "image_decoder",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          17
+        ],
+        "kinds": [
+          "image_decoder"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088975978945,
+        "event": "postprocess_begin",
+        "thread": "MainThread",
+        "batch_id": "10811-20",
+        "node": "image_decoder",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          17
+        ],
+        "kinds": [
+          "image_decoder"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088980381243,
+        "event": "gpu_done_observed",
+        "thread": "MainThread",
+        "batch_id": "10811-20",
+        "node": "image_decoder",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          17
+        ],
+        "kinds": [
+          "image_decoder"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088981286136,
+        "event": "output_registered",
+        "thread": "MainThread",
+        "batch_id": "10811-20",
+        "node": "image_decoder",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          17
+        ],
+        "kinds": [
+          "image_decoder"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      },
+      {
+        "t_ns": 1088981676642,
+        "event": "postprocess_end",
+        "thread": "MainThread",
+        "batch_id": "10811-20",
+        "node": "image_decoder",
+        "walk": "imagine",
+        "request_ids": [
+          "collector-shutdown-smoke-i0#1"
+        ],
+        "frames": [
+          0
+        ],
+        "ticks": [
+          17
+        ],
+        "kinds": [
+          "image_decoder"
+        ],
+        "epochs": [
+          0
+        ],
+        "spans": [
+          1
+        ]
+      }
+    ]
+  },
+  "frontend": {
+    "clock": "CLOCK_MONOTONIC",
+    "dropped": 0,
+    "ended": {
+      "cpu_ns": 9994928,
+      "mono_ns": 1088992422726,
+      "unix_ns": 1796603830094594584
+    },
+    "errors": [],
+    "events": [
+      {
+        "event": "api_body_yield",
+        "index": 0,
+        "modality": "video_frame",
+        "request_id": "collector-shutdown-smoke-i0",
+        "t_ns": 1088986327815
+      },
+      {
+        "event": "api_body_yield",
+        "index": 0,
+        "modality": "scalar",
+        "request_id": "collector-shutdown-smoke-i0",
+        "t_ns": 1088986338468
+      },
+      {
+        "event": "api_body_yield",
+        "index": 0,
+        "modality": "tensor",
+        "request_id": "collector-shutdown-smoke-i0",
+        "t_ns": 1088986342123
+      }
+    ],
+    "pid": 11006,
+    "role": "frontend",
+    "schema": 1,
+    "started": {
+      "cpu_ns": 8469223,
+      "mono_ns": 1088093275889,
+      "unix_ns": 1796603829195447729
+    },
+    "token": "collector-shutdown-smoke"
+  },
+  "client": {
+    "clock": "CLOCK_MONOTONIC",
+    "started_ns": 1088093876987,
+    "ended_ns": 1088988452899,
+    "horizon": 1,
+    "concurrency": 1,
+    "requested": 1,
+    "completed": 1,
+    "failed": 0,
+    "wall_s": 0.894575912,
+    "frames": 1,
+    "frames_per_s": 1.1178481184054059,
+    "median_first_frame_ms": 878.262051,
+    "median_request_ms": 878.457621,
+    "trials": [
+      {
+        "index": 0,
+        "request_id": "collector-shutdown-smoke-i0",
+        "seed": 900,
+        "sent_ns": 1088109371003,
+        "received_ns": [
+          1088987633054
+        ],
+        "ended_ns": 1088987828624,
+        "total_s": 0.878457621,
+        "first_frame_s": 0.878262051,
+        "frame_gaps_s": [],
+        "counts": {
+          "video_frame": 1,
+          "scalar": 1,
+          "tensor": 1
+        },
+        "sha256": {
+          "video_frame": "98ccc8847312f5725556dc468b10388c09c6dd530e66d0e91bb79e87a1244660",
+          "scalar": "df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119",
+          "tensor": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d"
+        }
+      }
+    ]
+  }
+}

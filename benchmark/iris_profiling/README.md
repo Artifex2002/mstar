@@ -187,3 +187,23 @@ qualification. It checks real call/frame correlations and clean lifecycle before
 launching the longer stages. Its first-call latency is not benchmark evidence.
 Numerical outcomes are retained separately from the overall lifecycle verdict;
 a passed numerical flag cannot make an unclean request cohort qualify.
+
+## Third attempt: client IDs and engine submission keys
+
+The [next uploaded smoke](../../docs/design/iris-profiling-t4-20261207T002117Z-review.json)
+returned one frame/reward/ending and shut down cleanly. All expected worker
+executions existed: one encoder, 18 world calls, one decoder, all captured.
+The analyzer filtered them out because the client ID lacked the API server's
+`#generation` suffix. No GPU qualification or timed study ran after that gate.
+The saved trace passes the analyzer after explicitly joining its one observed
+ID pair; that reconstructed pair is labelled as derived in the regression fixture.
+
+Instrumented deployments now also create a bounded API bridge recorder. It
+observes `RustFrontendBridge._submit`'s authoritative accepted-submission mapping,
+joining the native/frontend client ID to the exact engine key. It does not parse
+suffixes or change the API protocol. The controller arms worker, native frontend
+and bridge recorders before requests. Analysis rejects missing/ambiguous bindings,
+dropped mappings and unbound engine submissions. Raw keys are retained, while
+correlated tables expose client IDs plus their submission-key map. Uninstrumented
+controls install no bridge observer. CPU tests exercise the real bridge submission
+method and replay the uploaded GPU events; a live GPU rerun is still required.

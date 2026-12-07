@@ -46,10 +46,53 @@ def rows(event, wanted):
             yield rid, event["frames"][i], i
 
 
-def analyze_events(worker, frontend, client, model):
+def correlate_worker_ids(worker, bindings, wanted):
+    """Use API bridge bindings while retaining the original raw event files."""
+    by_client, by_key, issues = {}, {}, []
+    for event in bindings.get("events", []):
+        if event.get("event") != "submission_bound" or event.get("request_id") not in wanted:
+            continue
+        rid, key = event["request_id"], event.get("submission_key")
+        if not isinstance(key, str) or not key:
+            issues.append("Invalid submission-key binding")
+            continue
+        if rid in by_client and by_client[rid] != key:
+            issues.append("Client ID maps to multiple submissions within one cohort")
+        if key in by_key and by_key[key] != rid:
+            issues.append("Submission key maps to multiple client IDs")
+        by_client[rid], by_key[key] = key, rid
+    if set(by_client) != wanted:
+        issues.append("Missing authoritative submission-key bindings for client requests")
+    unknown = {
+        key
+        for event in worker["events"]
+        if event["event"] == "engine_begin"
+        for key in event.get("request_ids", [])
+        if key not in by_key
+    }
+    if unknown:
+        issues.append("Unbound engine submissions observed during the cohort")
+    translated = []
+    for event in worker["events"]:
+        event = dict(event)
+        if "request_ids" in event:
+            event["request_ids"] = [by_key.get(key) for key in event["request_ids"]]
+        if "request_id" in event:
+            event["request_id"] = by_key.get(event["request_id"])
+        translated.append(event)
+    return {**worker, "events": translated}, by_client, issues
+
+
+def analyze_events(worker, frontend, client, model, bindings=None):
     h, n = client["horizon"], client["requested"]
     wanted = {r["request_id"] for r in client["trials"]}
     issues = []
+    identity_map = {}
+    if bindings is not None:
+        worker, identity_map, mapping_issues = correlate_worker_ids(worker, bindings, wanted)
+        issues.extend(mapping_issues)
+        if bindings.get("errors") or bindings.get("dropped"):
+            issues.append("Bridge recorder dropped mappings or reported errors")
     for doc in (worker, frontend):
         if doc.get("dropped") or doc.get("errors"):
             issues.append("Recorder dropped events or reported observer errors")
@@ -220,6 +263,7 @@ def analyze_events(worker, frontend, client, model):
         "passed": not issues,
         "issues": sorted(set(issues)),
         "logical_counts": dict(counts),
+        "submission_keys_by_client_id": identity_map,
         "logical_counts_by_request": {rid: dict(v) for rid, v in per_request_counts.items()},
         "piecewise_call_rows": region_calls,
         "whole_replay_batches": len(replay_batch_ids),

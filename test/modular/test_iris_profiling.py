@@ -615,3 +615,197 @@ def test_successful_array_checks_are_retained_when_shutdown_fails(tmp_path, monk
     assert result["passed"] is False
     assert not study.done("correctness", ("pre", "iris"))
     assert "Unclean server shutdown" in result["error"]
+
+
+def test_bridge_records_exact_submission_bindings_without_changing_submission_behavior(tmp_path):
+    class Bridge:
+        def __init__(self, _server, _directory):
+            self._keys = {}
+            self.called = []
+
+        def _submit(self, msg):
+            self.called.append(msg)
+            if not msg.get("refused"):
+                self._keys[msg["sub"]] = msg["engine_key"]
+            return "original-result"
+
+    probe.instrument_bridge(Bridge, str(tmp_path))
+    bridge = Bridge(None, "unused")
+    r = bridge._iris_profile_recorder
+    assert r.role == "bridge"
+    # The control socket arms collection before any HTTP request is submitted.
+    command(r.socket_path, {"action": "start", "token": "mapping"})
+    accepted = {"rid": "client.7", "sub": 11, "engine_key": "client.7#42"}
+    refused = {"rid": "client.7", "sub": 12, "refused": True}
+    assert bridge._submit(accepted) == "original-result"
+    assert bridge._submit(refused) == "original-result"
+    stopped = command(r.socket_path, {"action": "stop"})
+    doc = json.loads(Path(stopped["path"]).read_text())
+    assert bridge.called == [accepted, refused]
+    assert not doc["errors"] and not doc["dropped"] and len(doc["events"]) == 1
+    event = doc["events"][0]
+    assert event["event"] == "submission_bound"
+    assert event["request_id"] == "client.7" and event["submission_key"] == "client.7#42"
+    # Inactive collection doesn't add events or alter the original call.
+    assert bridge._submit(accepted) == "original-result"
+    assert len(r.events) == 1
+
+
+def test_submission_mapping_preserves_generations_and_does_not_mutate_raw_events():
+    from copy import deepcopy
+
+    w, f = events("iris")
+    c = client()
+    c["trials"][0]["request_id"] = "client.7"
+    for event in f["events"]:
+        event["request_id"] = "client.7"
+    for event in w["events"]:
+        event["request_ids"] = ["client.7#42"]
+    original = deepcopy(w)
+    bindings = {"events": [{"event": "submission_bound", "request_id": "client.7", "submission_key": "client.7#42"}]}
+    assert not analyze_events(w, f, c, "iris")["passed"]  # The original bug discarded every engine row.
+    result = analyze_events(w, f, c, "iris", bindings=bindings)
+    assert result["passed"], result["issues"]
+    assert result["submission_keys_by_client_id"] == {"client.7": "client.7#42"}
+    assert result["logical_counts"] == {"image_encoder": 1, "world_model": 18, "image_decoder": 1}
+    assert w == original
+
+
+@pytest.mark.parametrize("damage", ["missing", "ambiguous_client", "ambiguous_key", "dropped", "old_generation"])
+def test_bad_submission_bindings_cannot_silently_merge_requests(damage):
+    from copy import deepcopy
+
+    w, f = events("iris")
+    c = client()
+    # Old and current generations must not be merged when a client ID is reused.
+    c["trials"][0]["request_id"] = "wire"
+    for event in f["events"]:
+        event["request_id"] = "wire"
+    for event in w["events"]:
+        event["request_ids"] = ["wire#5"]
+    pair = {"event": "submission_bound", "request_id": "wire", "submission_key": "wire#5"}
+    bindings = {"events": [pair]}
+    if damage == "missing":
+        bindings["events"] = []
+    elif damage == "ambiguous_client":
+        bindings["events"].append(pair | {"submission_key": "wire#6"})
+    elif damage == "ambiguous_key":
+        # Both clients are in the measured cohort; neither can share an engine key.
+        c["trials"].append(c["trials"][0] | {"index": 1, "request_id": "other"})
+        c.update(requested=2, completed=2, frames=2)
+        bindings["events"].append(pair | {"request_id": "other"})
+    elif damage == "dropped":
+        bindings["dropped"] = 1
+    else:
+        old = deepcopy(w["events"][1])
+        old.update(event="engine_begin", request_ids=["wire#4"], batch_id="old-generation")
+        w["events"].append(old)
+    result = analyze_events(w, f, c, "iris", bindings=bindings)
+    assert not result["passed"]
+    if damage == "old_generation":
+        assert result["logical_counts"]["image_encoder"] == 1  # Old submission was never merged.
+        assert "Unbound engine submissions observed during the cohort" in result["issues"]
+
+
+def test_binding_observer_wraps_the_real_bridge_submit_method(tmp_path):
+    import asyncio
+
+    from mstar.api_server.rust_frontend import RustFrontendBridge
+
+    class API:
+        def __init__(self):
+            self.calls = []
+
+        def submit_request(self, **kw):
+            self.calls.append(kw)
+            return kw["request_id"]
+
+        def submission_key(self, rid):
+            return rid + "#37"
+
+        def iter_result_chunks(self, rid):
+            return ("result", rid)
+
+    class Bridge(RustFrontendBridge):
+        def __init__(self, server, _directory):
+            self.server, self._keys, self.relays = server, {}, []
+
+        async def _relay(self, rid, sub, chunks):
+            self.relays.append((rid, sub, chunks))
+
+    probe.instrument_bridge(Bridge, str(tmp_path))
+    api = API()
+    bridge = Bridge(api, "unused")
+    r = bridge._iris_profile_recorder
+    command(r.socket_path, {"action": "start", "token": "real-bridge"})
+
+    async def submit():
+        bridge._submit({"rid": "actual-client", "sub": 3})
+        await asyncio.sleep(0)
+
+    asyncio.run(submit())
+    result = command(r.socket_path, {"action": "stop"})
+    document = json.loads(Path(result["path"]).read_text())
+    assert len(api.calls) == 1 and api.calls[0]["request_id"] == "actual-client"
+    assert bridge.relays == [("actual-client", 3, ("result", "actual-client"))]
+    assert document["events"][0]["submission_key"] == "actual-client#37"
+    assert not document["errors"] and not document["dropped"]
+
+
+def test_uploaded_gpu_smoke_trace_has_complete_work_after_explicit_identity_join():
+    document = json.loads((ROOT / "test/modular/fixtures/iris_profiling_smoke_20261207.json").read_text())
+    worker, frontend, request = (document[k] for k in ("worker", "frontend", "client"))
+    # Reproduces the uploaded failure, without a GPU or inventing engine events.
+    original = analyze_events(worker, frontend, request, "iris")
+    assert original["logical_counts"] == {} and not original["passed"]
+    # This fixture's pair is explicitly reconstructed, not claimed as an event
+    # collected by the new bridge observer. Its observation is tested separately.
+    bindings = {"events": [{"event": "submission_bound", **document["derived_identity_pair"]}]}
+    fixed = analyze_events(worker, frontend, request, "iris", bindings=bindings)
+    assert fixed["passed"], fixed["issues"]
+    assert fixed["logical_counts"] == {"image_encoder": 1, "world_model": 18, "image_decoder": 1}
+    assert fixed["whole_replay_batches"] == 20 and len(fixed["timeline"]) == 1
+
+
+def test_instrumented_startup_requires_the_bridge_mapping_recorder(tmp_path):
+    from benchmark.iris_profiling.runner import Study
+
+    study = Study.__new__(Study)
+    for role in ("worker", "frontend"):
+        (tmp_path / f"{role}-1.json").write_text(json.dumps({"role": role}))
+    with pytest.raises(RuntimeError, match="bridge recorder"):
+        study.identities(tmp_path, frontend=True)
+    (tmp_path / "bridge-2.json").write_text('{"role": "bridge"}')
+    assert {r["role"] for r in study.identities(tmp_path, frontend=True)} == {"worker", "frontend", "bridge"}
+
+
+def test_real_trace_cohort_uses_the_bridge_bindings_in_its_verdict(tmp_path, monkeypatch):
+    from benchmark.iris_profiling import runner
+    from scripts.iris import server_checks
+
+    fixture = json.loads((ROOT / "test/modular/fixtures/iris_profiling_smoke_20261207.json").read_text())
+    boot = tmp_path / "boot"
+    boot.mkdir()
+    identities = [{"role": role, "socket": role} for role in ("worker", "frontend", "bridge")]
+    stops = {}
+    for role in ("worker", "frontend", "bridge"):
+        document = fixture.get(role) or {"events": [{"event": "submission_bound", **fixture["derived_identity_pair"]}]}
+        path = boot / f"smoke-{role}-1-events.json"
+        path.write_text(json.dumps(document))
+        stops[role] = {"path": str(path), "dropped": 0, "errors": []}
+    study = runner.Study.__new__(runner.Study)
+    image = tmp_path / "image.png"
+    image.write_bytes(b"client input stub")
+    study.s = {"port": 8600, "image": str(image)}
+    study.identities = lambda *a, **kw: identities
+    monkeypatch.setattr(server_checks, "wait_idle", lambda *_: None)
+    monkeypatch.setattr(runner, "command", lambda *a, **kw: {"ok": True})
+    monkeypatch.setattr(runner, "stop_recorder", lambda i: stops[i["role"]])
+    monkeypatch.setattr(runner, "measure", lambda *a, **kw: fixture["client"])
+    result = study.cohort(boot, "iris", 1, 1, "smoke", horizon=1)
+    assert result["passed"], result.get("event_issues")
+    analysis = json.loads(Path(result["events_analysis"]).read_text())
+    assert analysis["submission_keys_by_client_id"] == {
+        fixture["derived_identity_pair"]["request_id"]: fixture["derived_identity_pair"]["submission_key"]
+    }
+    assert analysis["logical_counts"]["world_model"] == 18

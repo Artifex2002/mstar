@@ -145,6 +145,39 @@ def profiled_frontend_launcher(popen, root, mode):
     return launch
 
 
+def instrument_bridge(cls, root, recorder_factory=Recorder):
+    """Record the authoritative client-ID -> submission-key binding, not a suffix guess."""
+    original_init, original_submit = cls.__init__, cls._submit
+
+    @functools.wraps(original_init)
+    def initialize(self, *args, **kwargs):
+        original_init(self, *args, **kwargs)
+        self._iris_profile_recorder = recorder_factory(root, role="bridge", mode="events")
+
+    @functools.wraps(original_submit)
+    def submit(self, msg):
+        recorder = self._iris_profile_recorder
+        if not recorder.active:
+            return original_submit(self, msg)
+        recorder.busy += 1
+        try:
+            result = original_submit(self, msg)
+            try:
+                # _submit binds this native submission before scheduling relay.
+                # Refused submissions have no key and keep their normal error path.
+                key = self._keys.get(msg.get("sub"))
+                if key is not None:
+                    recorder.record("submission_bound", request_id=msg["rid"], submission_key=key)
+            except Exception as error:
+                if len(recorder.errors) < 20:
+                    recorder.errors.append(f"submission mapping: {type(error).__name__}: {error}")
+            return result
+        finally:
+            recorder.busy -= 1
+
+    cls.__init__, cls._submit = initialize, submit
+
+
 def install():
     global _installed
     if _installed:
@@ -171,6 +204,10 @@ def install():
     GpuStepBody.__init__ = body_init
     if mode == "identity":
         return
+
+    from mstar.api_server.rust_frontend import RustFrontendBridge
+
+    instrument_bridge(RustFrontendBridge, root)
 
     from mstar.engine.accelerator_graph_runner import AcceleratorGraphRunner, PiecewiseAcceleratorGraphRunner
     from mstar.engine.engine import Engine

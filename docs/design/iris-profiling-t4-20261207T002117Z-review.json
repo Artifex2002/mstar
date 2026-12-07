@@ -1,0 +1,53 @@
+{
+  "archive": "iris-profiling-results-20261207T002117Z-4c4205.zip",
+  "sha256": "3539eec341cb27021f0b447ea82a4811311fc2f498ecd5de2671c8ca24cf4dfb",
+  "source_commit": "aea92bf15dbc6cf843fb4e0563c5ddb974f966f0",
+  "uploaded_notebook_matches_published": true,
+  "zip_crc_verified": true,
+  "manifest_coverage_complete": true,
+  "manifest_entries_verified": true,
+  "completed_smoke_requests": 1,
+  "received_modalities": {
+    "video_frame": 1,
+    "scalar": 1,
+    "tensor": 1
+  },
+  "actual_engine_call_rows": {
+    "image_encoder": 1,
+    "world_model": 18,
+    "image_decoder": 1
+  },
+  "recorded_worker_events": 160,
+  "observer_errors": [],
+  "dropped_events": 0,
+  "clean_shutdown": true,
+  "original_smoke_verdict": false,
+  "client_request_id": "collector-shutdown-smoke-i0",
+  "engine_submission_key": "collector-shutdown-smoke-i0#1",
+  "cause": "Analyzer filtered internal submission keys against external client request IDs and discarded every worker event.",
+  "source_contract": [
+    "mstar/api_server/entrypoint.py: APIServer.submit_request creates <client_id>#<generation>.",
+    "mstar/api_server/rust_frontend.py: RustFrontendBridge._submit binds sub -> server.submission_key(rid)."
+  ],
+  "offline_replay": {
+    "passed": true,
+    "logical_counts": {
+      "image_encoder": 1,
+      "world_model": 18,
+      "image_decoder": 1
+    },
+    "whole_replay_batches": 20,
+    "issues": [],
+    "identity_pair_origin": "The binding pair below is reconstructed from the single observed client/engine ID pair and the documented APIServer submission contract. No bridge-binding event was recorded in this failed run."
+  },
+  "correction": "An opt-in API bridge recorder emits authoritative submission bindings; analysis joins IDs explicitly, rejects missing/ambiguous bindings and retains original worker keys in raw evidence. No serving or neural computation change.",
+  "current_run_qualification_executed": false,
+  "current_run_nsight_pilot_executed": false,
+  "timed_cohorts": {
+    "baseline": 0,
+    "phases": 0,
+    "graph": 0,
+    "node": 0
+  },
+  "conclusion": "The request, expected captured work, and cleanup completed. Only the identity join caused this smoke failure. Corrected offline analysis passes; live GPU profiling with the new bridge recorder remains unverified."
+}
