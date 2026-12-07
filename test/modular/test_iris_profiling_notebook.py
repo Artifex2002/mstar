@@ -37,6 +37,7 @@ def test_all_cells_and_embedded_programs_parse_and_have_no_saved_output():
                     stages.append(ast.literal_eval(node.value.args[0]))
     assert stages == [
         "configure",
+        "smoke",
         "qualification",
         "pre",
         "pilot",
