@@ -158,6 +158,7 @@ def state():
         "shutdowns": [{"graceful": True}],
         "plain_correctness": True,
         "prior_evidence": True,
+        "collector_smoke": True,
         "gpu_qualification": True,
         "nsys_pilot": True,
         "overhead_assessed": True,
@@ -549,3 +550,68 @@ def test_graph_tracing_keeps_captured_graphs_alongside_visible_eager_kernels(tmp
     assert node["gpu_by_batch"]["batch"]["activities"] == 1
     assert node["gpu_by_batch"]["batch"]["end_ns"] == 1200
     assert node["observed_kernel_active_fraction"] == 0.25
+
+
+def test_failed_collector_smoke_blocks_the_longer_gpu_qualification(tmp_path, monkeypatch):
+    import sys
+
+    from benchmark.iris_profiling import runner
+
+    evidence = state() | {"collector_smoke": False, "errors": {}}
+
+    class FailedSmoke:
+        state = evidence
+
+        def __init__(self, _path):
+            pass
+
+        def qualification(self):
+            raise AssertionError("GPU qualification must not start")
+
+        def save(self):
+            self.state["checklist"] = checklist(self.state)
+
+    monkeypatch.setattr(runner, "Study", FailedSmoke)
+    monkeypatch.setattr(
+        sys, "argv", ["runner", "--settings", str(tmp_path / "settings.json"), "--stage", "qualification"]
+    )
+    assert runner.main() == 1
+    assert "Collector/shutdown smoke did not pass" in evidence["errors"]["qualification"]
+
+
+@pytest.mark.parametrize("observer_errors", [[], ["metadata observer failed"]])
+def test_successful_array_checks_are_retained_when_shutdown_fails(tmp_path, monkeypatch, observer_errors):
+    import contextlib
+
+    from benchmark.iris_profiling import runner
+    from scripts.iris import concurrent_outputs
+
+    study = runner.Study.__new__(runner.Study)
+    study.out = tmp_path
+    study.s = {"concurrency": [1, 4], "correctness_requests": 20, "image": str(tmp_path / "input.png"), "port": 8600}
+    study.state = {"correctness": [], "plain_references": {f"h{h}-c{c}": "unused" for h in (1, 19, 20) for c in (1, 4)}}
+    study.save = lambda: None
+    study.reference_control = lambda: None
+    study.identities = lambda *a, **kw: [{"socket": "fake"}]
+    monkeypatch.setattr(runner, "MODELS", ("iris",))
+    monkeypatch.setattr(runner, "command", lambda *a, **kw: {})
+    event_path = tmp_path / "events.json"
+    event_path.write_text('{"events": []}')
+    monkeypatch.setattr(
+        runner, "stop_recorder", lambda *_: {"path": str(event_path), "dropped": 0, "errors": observer_errors}
+    )
+    monkeypatch.setattr(concurrent_outputs, "capture_run", lambda *a, **kw: {"passed": True})
+    monkeypatch.setattr(concurrent_outputs, "compare_runs", lambda *a, **kw: {"passed": True})
+
+    @contextlib.contextmanager
+    def server(*a, **kw):
+        yield tmp_path
+        raise RuntimeError("Unclean server shutdown")
+
+    study.server = server
+    study.correctness("pre")
+    result = study.state["correctness"][0]
+    assert result["numerical_passed"] is True
+    assert result["passed"] is False
+    assert not study.done("correctness", ("pre", "iris"))
+    assert "Unclean server shutdown" in result["error"]

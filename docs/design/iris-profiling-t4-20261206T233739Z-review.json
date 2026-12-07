@@ -1,0 +1,62 @@
+{
+  "archive": "iris-profiling-results-20261206T233739Z-b33587.zip",
+  "sha256": "d13505414d2b470301c567e2711fcba15162d17311edb79b148c45191735c61a",
+  "source_commit": "d94d9c3ba060692b10df0a4ea369bd843db5c2dd",
+  "zip_crc_verified": true,
+  "manifest_entries": 575,
+  "manifest_coverage_complete": true,
+  "manifest_entries_verified": true,
+  "cuda_qualification": {
+    "name": "pytest",
+    "errors": "0",
+    "failures": "0",
+    "skipped": "0",
+    "tests": "10",
+    "time": "255.638",
+    "timestamp": "2026-12-06T23:52:51.032967+00:00",
+    "hostname": "1a6419238fdf"
+  },
+  "independently_recomputed_serial_comparison": {
+    "requests": 120,
+    "frames": 1600,
+    "channel_values_compared": 19660800,
+    "different_channel_values": 2,
+    "over_tolerance": 0,
+    "max_pixel_error": 1,
+    "class_mismatches": 0
+  },
+  "observer_errors": [],
+  "dropped_events": 0,
+  "recorder_count_per_cohort": 2,
+  "recorder_start_failure_resolved": true,
+  "report_generated": true,
+  "timed_cohorts": {
+    "baseline": 0,
+    "phases": 0,
+    "graph": 0,
+    "node": 0
+  },
+  "shutdowns": [
+    {
+      "label": "correctness-unprofiled",
+      "mode": "baseline",
+      "graceful": true,
+      "path": "/content/mstar-iris-profiling/reports/20261206T233739Z-b33587/boots/correctness-unprofiled-d08984"
+    },
+    {
+      "label": "correctness-pre-iris",
+      "mode": "phases",
+      "graceful": false,
+      "path": "/content/mstar-iris-profiling/reports/20261206T233739Z-b33587/boots/correctness-pre-iris-abaed7"
+    }
+  ],
+  "overall_complete": false,
+  "shutdown_evidence": "\nCOMMAND: [\"/content/mstar-iris-profiling/repo/.claude/skills/benchmarking/scripts/server.sh\", \"stop\", \"iris-profile-correctness-pre-iris-abaed7\"]\nreaping leftover processes of 'iris-profile-correctness-pre-iris-abaed7': 13288\nstopped 'iris-profile-correctness-pre-iris-abaed7'\n0, 0 MiB\n",
+  "mechanism_limits": [
+    "Original leftover PID 13288 was not identified by command or process state. A Python tracker/zombie is a hypothesis, not an established cause.",
+    "A real exited, unreaped child reproduces the helper liveness flaw: kill-zero succeeds while ps reports Z.",
+    "The revised helper excludes exited zombies, allows bounded owned-child drain, and still force-cleans/rejects stubborn live children.",
+    "Serial phase records came from untimed array-collection cohorts, not controlled performance measurements."
+  ],
+  "conclusion": "CUDA and instrumented serial numerical checks passed. Shutdown policy stopped the study. No new four-graph performance comparison or CUDA profiler capability result is established."
+}

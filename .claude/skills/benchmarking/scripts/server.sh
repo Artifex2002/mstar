@@ -34,6 +34,15 @@ port_holder() {  # prints "pid" of the process listening on $1, if any
   ss -ltnpH "sport = :$1" 2>/dev/null | grep -o 'pid=[0-9]*' | head -1 | cut -d= -f2
 }
 
+# kill -0 also succeeds for an exited, unreaped zombie. Such a process
+# cannot execute server work; keep ps failures conservative.
+live_pid() {
+  kill -0 "$1" 2>/dev/null || return 1
+  local state
+  state=$(ps -o stat= -p "$1" 2>/dev/null) || return 0
+  case $state in *Z*|*X*) return 1;; *) return 0;; esac
+}
+
 session_pids() {  # every process whose session id is $1
   ps -e -o pid=,sid= | awk -v s="$1" '$2 == s {print $1}'
 }
@@ -65,7 +74,7 @@ cmd_start() {
   done
   [ "${1:-}" = "--" ] || die "missing -- before the command"; shift
   [ $# -gt 0 ] || die "no command"
-  if [ -f "$STATE/$name.pid" ] && kill -0 "$(cat "$STATE/$name.pid")" 2>/dev/null; then
+  if [ -f "$STATE/$name.pid" ] && live_pid "$(cat "$STATE/$name.pid")"; then
     die "'$name' is already running (pid $(cat "$STATE/$name.pid")); stop it first"
   fi
   local holder; holder=$(port_holder "$port")
@@ -83,7 +92,7 @@ cmd_start() {
   echo "started '$name' pid $pid, log $log"
   local url="http://127.0.0.1:$port$health" t0=$SECONDS
   while true; do
-    if ! kill -0 "$pid" 2>/dev/null; then
+    if ! live_pid "$pid"; then
       echo "server.sh: '$name' exited during startup; last lines of $log:" >&2
       tail -30 "$log" >&2
       exit 1
@@ -124,9 +133,9 @@ cmd_stop() {
   # The started process and the actual server. They differ under a wrapper such as
   # `nsys`, which may not forward SIGINT and may already have exited, leaving the server
   # re-parented to init: each is signalled, waited on and reaped in its own right.
-  roots=$(for r in $pid $listener; do kill -0 "$r" 2>/dev/null && echo "$r"; done | sort -u)
+  roots=$(for r in $pid $listener; do live_pid "$r" && echo "$r"; done | sort -u)
   tree=$(for r in $roots; do descendants "$r"; done)  # before signalling, while parent links exist
-  alive() { for r in $roots; do kill -0 "$r" 2>/dev/null && return 0; done; return 1; }
+  alive() { for r in $roots; do live_pid "$r" && return 0; done; return 1; }
   if [ -n "$roots" ]; then
     kill -INT $roots 2>/dev/null
     for _ in $(seq 60); do alive || break; sleep 1; done
@@ -136,12 +145,25 @@ cmd_stop() {
       for _ in $(seq 20); do alive || break; sleep 1; done
     fi
   fi
-  # whatever is left of the trees or the sessions: workers, compile pools, a wrapper's children
-  local left
-  left=$(for p in $roots $tree $(for r in $pid $listener; do session_pids "$r"; done); do
-    kill -0 "$p" 2>/dev/null && echo "$p"; done | sort -u)
+  # Descendants can finish after their parent exits (e.g. a Python tracker
+  # reading EOF). Give owned live children a bounded drain, then retain the
+  # existing hard cleanup and failure signal for anything still running.
+  owned_left() {
+    for p in $roots $tree $(for r in $pid $listener; do session_pids "$r"; done); do
+      live_pid "$p" && echo "$p"
+    done | sort -u
+  }
+  local left p
+  for _ in $(seq 50); do
+    left=$(owned_left)
+    [ -z "$left" ] && break
+    sleep 0.1
+  done
+  left=$(owned_left)
   if [ -n "$left" ]; then
     echo "reaping leftover processes of '$name': $(echo $left)"
+    echo "leftover process identity (pid ppid session state executable):"
+    for p in $left; do ps -o pid=,ppid=,sid=,stat=,comm= -p "$p" 2>/dev/null || true; done
     kill -KILL $left 2>/dev/null
     sleep 2
   fi
@@ -161,7 +183,7 @@ cmd_status() {
   for f in "$STATE"/*.pid; do
     [ -e "$f" ] || { echo "no servers recorded in $STATE"; break; }
     name=$(basename "$f" .pid); pid=$(cat "$f"); port=$(cat "$STATE/$name.port" 2>/dev/null)
-    if kill -0 "$pid" 2>/dev/null; then
+    if live_pid "$pid"; then
       echo "$name: pid $pid port $port up ($(session_pids "$pid" | wc -l) processes) :: $(cat "$STATE/$name.cmd")"
     else
       echo "$name: pid $pid port $port DEAD (stale record) :: $(cat "$STATE/$name.cmd")"

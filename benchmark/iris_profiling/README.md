@@ -161,3 +161,29 @@ The corrected notebook needs a fresh run. The analysis also retains both opaque
 graph spans and visible staging kernels in graph mode; node mode uses kernel
 intervals so graph spans do not fill their gaps. Synthetic mixed-record tests
 check that distinction; new GPU traces are still required.
+
+## Second attempt: shutdown evidence and the quick smoke gate
+
+The next [audited attempt](../../docs/design/iris-profiling-t4-20261206T233739Z-review.json)
+passed ten CUDA qualification tests again. All 120 instrumented serial requests
+(1,600 frames) matched the unprofiled control within the existing one-unit RGB
+tolerance, with exact rewards/endings and no dropped events or observer errors.
+Only two channel values differed by one. Report generation and full archive
+checksum coverage worked. The helper then reported one leftover PID at shutdown;
+its command/state was not retained, so the original PID's cause is unresolved.
+No split/async/frame comparison or timed profiling cohort ran.
+
+The lifecycle helper now checks process state: `kill -0` alone incorrectly treats
+an exited, unreaped zombie as running. It also allows owned descendants a bounded
+five-second drain after their parents exit. Real-process tests cover zombies,
+normal delayed child exit and a stubborn live child. Anything still live after
+the deadline is diagnosed and force-cleaned; the study continues to reject that
+shutdown. This fixes a demonstrated liveness-check weakness, not proof that the
+original leftover PID was a zombie. Future forced-cleanup logs include PID,
+parent, session, state and executable.
+
+A one-request H=1 serial collector/shutdown smoke now precedes the longer GPU
+qualification. It checks real call/frame correlations and clean lifecycle before
+launching the longer stages. Its first-call latency is not benchmark evidence.
+Numerical outcomes are retained separately from the overall lifecycle verdict;
+a passed numerical flag cannot make an unclean request cohort qualify.

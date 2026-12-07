@@ -266,6 +266,7 @@ def checklist(state):
     correctness_keys = {(phase, m) for phase in ("pre", "post") for m in MODELS}
     return {
         "prior_evidence": bool(state.get("prior_evidence")),
+        "collector_smoke": bool(state.get("collector_smoke")),
         "gpu_qualification": bool(state.get("gpu_qualification")),
         "correctness": bool(state.get("plain_correctness")) and complete(state["correctness"], correctness_keys),
         "performance_controls": complete(state["baseline"], keys(s["baseline_rounds"])),

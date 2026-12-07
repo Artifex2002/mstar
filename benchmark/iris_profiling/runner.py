@@ -37,6 +37,10 @@ def order(repeat):
     return base[shift:] + base[:shift]
 
 
+def graceful_stop(status, text):
+    return status == 0 and "ignored SIGINT" not in text and "reaping leftover processes" not in text
+
+
 def stop_recorder(identity):
     for _attempt in range(1000):
         status = command(identity["socket"], {"action": "status"})
@@ -71,6 +75,7 @@ class Study:
                 "graph": [],
                 "node": [],
                 "nsys_pilot": False,
+                "collector_smoke": False,
                 "all_checks_passed": False,
                 "errors": {},
             }
@@ -214,7 +219,7 @@ class Study:
                 stop = boot / "stop.log"
                 status = self.run([helper, "stop", name], stop, env=env, check=False, timeout=120)
                 text = stop.read_text()
-                clean = status == 0 and "ignored SIGINT" not in text and "reaping leftover processes" not in text
+                clean = graceful_stop(status, text)
                 self.state["shutdowns"].append({"label": label, "mode": mode, "graceful": clean, "path": str(boot)})
                 self.save()
                 if not clean:
@@ -431,6 +436,8 @@ class Study:
             if self.done("correctness", (phase, model)):
                 continue
             passed = True
+            numerical_passed = True
+            numeric_complete = False
             try:
                 with self.server(model, f"correctness-{phase}-{model}", "phases") as boot:
                     for h in (1, 19, 20):
@@ -456,6 +463,7 @@ class Study:
                                 )
                             finally:
                                 statuses = [stop_recorder(i) for i in identities]
+                            numerical_passed &= bool(result["passed"])
                             passed &= result["passed"] and all(
                                 not x.get("dropped") and not x.get("errors") for x in statuses
                             )
@@ -476,14 +484,29 @@ class Study:
                                     output / "comparison.json",
                                 )
                                 passed &= compared["passed"]
+                                numerical_passed &= bool(compared["passed"])
                             else:
                                 reference = Path(self.state["array_reference"][reference_key])
                                 compared = compare_runs(output, reference, output / "comparison.json")
                                 passed &= compared["passed"]
+                                numerical_passed &= bool(compared["passed"])
                             self.save()
-                self.record("correctness", (phase, model), passed=bool(passed), path=str(boot))
+                    numeric_complete = True
+                self.record(
+                    "correctness",
+                    (phase, model),
+                    passed=bool(passed),
+                    numerical_passed=bool(numerical_passed),
+                    path=str(boot),
+                )
             except Exception as error:
-                self.record("correctness", (phase, model), passed=False, error=str(error))
+                self.record(
+                    "correctness",
+                    (phase, model),
+                    passed=False,
+                    numerical_passed=bool(numerical_passed) if numeric_complete else None,
+                    error=str(error),
+                )
 
     def configure(self):
         import yaml
@@ -522,8 +545,10 @@ class Study:
                 "HEAD",
                 "--",
                 "benchmark/iris_profiling",
+                ".claude/skills/benchmarking/scripts/server.sh",
                 "rust/server",
                 "test/modular/test_iris_profiling.py",
+                "test/modular/test_benchmark_server_shutdown.py",
             ],
             cwd=self.repo,
             text=True,
@@ -549,6 +574,17 @@ class Study:
             if current != signature or not config["model_kwargs"]["enable_cuda_graphs"]:
                 raise ValueError("Deployment settings do not match")
             (self.out / (model + ".yaml")).write_text(yaml.safe_dump(config, sort_keys=False))
+        self.save()
+
+    def smoke(self):
+        self.state["collector_smoke"] = False
+        self.save()
+        with self.server("iris", "collector-shutdown-smoke", "smoke") as boot:
+            result = self.cohort(boot, "iris", 1, 1, "collector-shutdown-smoke", horizon=1)
+            self.state["smoke_result"] = result
+        if not result["passed"]:
+            raise RuntimeError(f"Collector smoke failed: {result.get('event_issues')}")
+        self.state["collector_smoke"] = True
         self.save()
 
     def qualification(self):
@@ -619,6 +655,7 @@ def main():
         required=True,
         choices=[
             "configure",
+            "smoke",
             "qualification",
             "pre",
             "post",
@@ -633,8 +670,12 @@ def main():
     args = parser.parse_args()
     study = Study(args.settings)
     try:
-        if args.stage in ("configure", "qualification", "finalize"):
+        if args.stage in ("configure", "smoke", "finalize"):
             getattr(study, args.stage)()
+        elif args.stage == "qualification":
+            if not study.state.get("collector_smoke"):
+                raise RuntimeError("Collector/shutdown smoke did not pass; qualification has not run")
+            study.qualification()
         elif args.stage in ("pre", "post"):
             if not study.state.get("gpu_qualification"):
                 raise RuntimeError("GPU qualification did not pass")
@@ -665,6 +706,7 @@ def main():
         return int(not all(study.done("correctness", (args.stage, model)) for model in MODELS))
     stage_key = {
         "qualification": "gpu_qualification",
+        "smoke": "collector_smoke",
         "configure": "prior_evidence",
         "pilot": "nsys_pilot",
         "baseline": "performance_controls",
